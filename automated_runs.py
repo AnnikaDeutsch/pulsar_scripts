@@ -53,9 +53,13 @@ def main():
 
     # Define the dictionary with the runs to perform
     runs = {
-        "run1": {"zap?": False, "rednoise?": False, "noscales_nooffsets?": False},
-        "run3": {"zap?": True, "rednoise?": True, "noscales_nooffsets?": True},
-        "run5": {"zap?": True, "rednoise?": False, "noscales_nooffsets?": True}
+        "run1": {"clean1": False, "clean2": False, "presto_red": False, "scipy_red": False, "riptide_red": True},
+        "run2": {"clean1": True, "clean2": False, "presto_red": False, "scipy_red": False, "riptide_red": True},
+        "run3": {"clean1": False, "clean2": True, "presto_red": False, "scipy_red": False, "riptide_red": True},
+        "run4": {"clean1": True, "clean2": False, "presto_red": True, "scipy_red": False, "riptide_red": False},
+        "run5": {"clean1": False, "clean2": True, "presto_red": True, "scipy_red": False, "riptide_red": False},
+        "run6": {"clean1": True, "clean2": False, "presto_red": False, "scipy_red": True, "riptide_red": False},
+        "run7": {"clean1": False, "clean2": True, "presto_red": False, "scipy_red": True, "riptide_red": False}
             }
 
     # Get the raw data files -- from the base directory! not the working directory!
@@ -93,7 +97,8 @@ def main():
     # Loop through the runs and perform them each
     for run, conditions in runs.items():
         # Unpack conditions into variables
-        zapped, rednoise, ns_no = conditions["zap?"], conditions["rednoise?"], conditions["noscales_nooffsets?"]
+        clean1, clean2, presto_red, scipy_red, riptide_red = conditions["clean1"], conditions["clean2"],
+        conditions["presto_red"], conditions["scipy_red"], conditions["riptide_red"]
 
         # Get the name of the run
         run_name = run
