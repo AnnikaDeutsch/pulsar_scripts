@@ -65,9 +65,6 @@ def main():
     # Get the raw data files -- from the base directory! not the working directory!
     raw_data_file = os.path.join(base_dir, 'guppi_58611_Terzan1_0008_subs_0001.fits')
 
-    # Get the config file
-    riptide_config_file = os.path.join(base_dir, 'config_file.yml')
-
     # Get the birds file
     birds_file = os.path.join(base_dir, 'birds_file.birds')
 
@@ -100,6 +97,12 @@ def main():
         clean1, clean2, presto_red, scipy_red, riptide_red = conditions["clean1"], conditions["clean2"],
         conditions["presto_red"], conditions["scipy_red"], conditions["riptide_red"]
 
+        # Get the correct config file
+        if riptide_red:
+            riptide_config_file = os.path.join(base_dir, 'config_file.yml')
+        else:
+            riptide_config_file = os.path.join(base_dir, 'skip_detrend_config_file.yml')
+
         # Get the name of the run
         run_name = run
 
@@ -112,23 +115,36 @@ def main():
         # Change to the directory for that run
         chdir(run_name)
 
-        # Clean the zapped files and remove rednoise, if specified
-        if zapped:
-            print(f"{run_name}: Performing zapping...") # debug statement
-            myexecute('realfft run_DM*.dat')
-            myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
-            myexecute('ls -lh run_DM*.fft') # check whether file timestamps or sizes changed
-            print("Check: simple_zapbirds.py completed") # debug statement
-            if rednoise:
-                myexecute('ls run_DM*.fft | xargs -n 1 rednoise')
-                myexecute('mkdir cleaned_ts')
-                myexecute('mv run_DM*_red.inf cleaned_ts')
-                myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft')
-            else:
-                myexecute('mkdir cleaned_ts')
-                myexecute('mv run_DM*.inf cleaned_ts')
-                myexecute('realfft -inv -outdir cleaned_ts run_DM*.fft')
-            myexecute(f'rffa -c {riptide_config_file} cleaned_ts/*.inf')
+        # Process the data, based on the conditions
+        if clean1 or clean2:
+            if clean1: # have to update this a bit
+                print(f"{run_name}: Performing zapping...") # debug statement
+                myexecute('realfft run_DM*.dat')
+                myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
+                myexecute('ls -lh run_DM*.fft') # check whether file timestamps or sizes changed
+                print("Check: simple_zapbirds.py completed") # debug statement       
+            if clean2: # have to update this a bit
+                print(f"{run_name}: Performing zapping...") # debug statement
+                myexecute('realfft run_DM*.dat')
+                myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
+                myexecute('ls -lh run_DM*.fft') # check whether file timestamps or sizes changed
+                print("Check: simple_zapbirds.py completed") # debug statement
+            if presto_red or scipy_red or riptide_red:
+                if presto_red: # just presto, no riptide detrend
+                    myexecute('ls run_DM*.fft | xargs -n 1 rednoise')
+                    myexecute('mkdir cleaned_ts')
+                    myexecute('mv run_DM*_red.inf cleaned_ts')
+                    myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft')
+                elif scipy_red: # just medfilt, no riptide detrend
+                    myexecute('ls run_DM*.fft | xargs -n 1 rednoise')
+                    myexecute('mkdir cleaned_ts')
+                    myexecute('mv run_DM*_red.inf cleaned_ts')
+                    myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft')
+                else: # only riptide detrend
+                    myexecute('ls run_DM*.fft | xargs -n 1 rednoise')
+                    myexecute('mkdir cleaned_ts')
+                    myexecute('mv run_DM*_red.inf cleaned_ts')
+                    myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft')
         else:
             print(f"{run_name}: Skipping zapping.")
             myexecute(f'rffa -c {riptide_config_file} run*.inf')
