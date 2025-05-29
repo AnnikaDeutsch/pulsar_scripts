@@ -76,13 +76,14 @@ def main():
     dedisp_zerodm_file = os.path.join(base_dir, 'dedisp_zerodm_nsno.py')
 
     # Get the name of the inf file associated with the birds file
-    birds_inf_file = os.path.join(base_dir, 'birds_file.inf')
+    birds_inf_file1 = os.path.join(base_dir, 'birds_file1.inf')
+    birds_inf_file2 = os.path.join(base_dir, 'birds_file2.inf')
 
     # clean1: Perform zapping and save files in parent directory of this run of the script
     myexecute('rfifind -time 2.0 -o clean1 '+raw_data_file)
     myexecute('prepdata -nobary -o clean1_topo_DM0.00 -dm 0.0 -mask clean1_rfifind.mask '+raw_data_file)
     myexecute('realfft clean1_topo_DM0.00.dat')
-    myexecute(f'cp clean1_rfifind.inf {birds_inf_file}')
+    myexecute(f'cp clean1_rfifind.inf {birds_inf_file1}')
     myexecute('zapbirds -zap -zapfile '+zaplist+' clean1_topo_DM0.00.fft')
     # Perform dedispersion and save dedispersed timeseries in a directory
     myexecute(f'cp {raw_data_file} .')
@@ -95,7 +96,7 @@ def main():
     myexecute('cp clean1_rfifind.stats clean2_rfifind.stats') # use the stats already generated 
     myexecute('prepdata -mask clean2_rfifind.mask -zerodm -nobary -o clean2_topo_DM0.00 -dm 0.0 -mask clean2_rfifind.mask '+raw_data_file)
     myexecute('realfft clean2_topo_DM0.00.dat')
-    myexecute(f'cp clean2_rfifind.inf {birds_inf_file}')
+    myexecute(f'cp clean2_rfifind.inf {birds_inf_file2}')
     myexecute('zapbirds -zap -zapfile '+zaplist+' clean2_topo_DM0.00.fft')
     # Perform dedispersion and save dedispersed timeseries in a directory
     makedirs('dedispersed_zerodm_ts/', exist_ok=True) # make a new directory to store the dedispersed files in
@@ -134,6 +135,7 @@ def main():
         if clean1 or clean2:
             if clean1: 
                 print(f"{run_name}: Performing zapping...") # debug statement
+                myexecute('cp birds_file1.inf birds_file.inf')
                 myexecute('realfft run_DM*.dat')
                 myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
                 # Perform glitch preprocessing, with manual inspection (after dedispersion)
@@ -144,6 +146,7 @@ def main():
                 print("Check: simple_zapbirds.py completed") # debug statement       
             if clean2: 
                 print(f"{run_name}: Performing zapping...") # debug statement
+                myexecute('birds_file2.inf birds_file.inf')
                 myexecute('realfft run_DM*.dat')
                 myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
                 myexecute('ls -lh run_DM*.fft') # check whether file timestamps or sizes changed
