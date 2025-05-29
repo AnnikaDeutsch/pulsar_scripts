@@ -96,7 +96,7 @@ def main():
     myexecute('cp clean1_rfifind.stats clean2_rfifind.stats') # use the stats already generated 
     myexecute('prepdata -mask clean2_rfifind.mask -zerodm -nobary -o clean2_topo_DM0.00 -dm 0.0 -mask clean2_rfifind.mask '+raw_data_file)
     myexecute('realfft clean2_topo_DM0.00.dat')
-    myexecute(f'cp clean1_rfifind.inf {birds_inf_file2}')
+    myexecute(f'cp clean1guppi_55712_NGC6441_0010_subs_0001.fits_rfifind.inf {birds_inf_file2}')
     myexecute('zapbirds -zap -zapfile '+zaplist+' clean2_topo_DM0.00.fft')
     # Perform dedispersion and save dedispersed timeseries in a directory
     makedirs('dedispersed_zerodm_ts/', exist_ok=True) # make a new directory to store the dedispersed files in
@@ -107,8 +107,7 @@ def main():
     # Loop through the runs and perform them each
     for run, conditions in runs.items():
         # Unpack conditions into variables
-        clean1, clean2, presto_red, scipy_red, riptide_red = conditions["clean1"], conditions["clean2"],
-        conditions["presto_red"], conditions["scipy_red"], conditions["riptide_red"]
+        clean1, clean2, presto_red, scipy_red, riptide_red = conditions["clean1"], conditions["clean2"], conditions["presto_red"], conditions["scipy_red"], conditions["riptide_red"]
 
         # Get the correct config file
         if riptide_red:
