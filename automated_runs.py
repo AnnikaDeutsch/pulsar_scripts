@@ -146,7 +146,7 @@ def main():
                 print("Check: simple_zapbirds.py completed") # debug statement       
             if clean2: 
                 print(f"{run_name}: Performing zapping...") # debug statement
-                myexecute('birds_file2.inf birds_file.inf')
+                myexecute('cp birds_file2.inf birds_file.inf')
                 myexecute('realfft run_DM*.dat')
                 myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
                 myexecute('ls -lh run_DM*.fft') # check whether file timestamps or sizes changed
