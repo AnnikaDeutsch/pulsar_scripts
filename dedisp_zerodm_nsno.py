@@ -48,5 +48,5 @@ for dDM, dsubDM, dmspercall, downsamp, subcall, startDM in zip(dDMs, dsubDMs, dm
             myexecute("prepsubband -lodm %.2f -dmstep %.2f -numdms %d -downsamp %d -o %s %s" %
                       (loDM, dDM, dmspercall, datdownsamp, basename, subnames))
         else:
-            myexecute("prepsubband -zerodm -noscales -nooffsets -nsub %d -lodm %.2f -dmstep %.2f -numdms %d -downsamp %d -o %s %s" %
+            myexecute("prepsubband -zerodm -mask clean2_rfifind.mask -noscales -nooffsets -nsub %d -lodm %.2f -dmstep %.2f -numdms %d -downsamp %d -o %s %s" %
                       (nsub, loDM, dDM, dmspercall, downsamp, basename, rawfiles))
