@@ -155,15 +155,16 @@ def main():
                     myexecute('mv run_DM*_red.inf cleaned_ts')
                     myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft')
                 elif scipy_red: # just medfilt, no riptide detrend
-                    myexecute('ls run_DM*.fft | xargs -n 1 rednoise')
+                    myexecute('realfft -inv run_DM*.fft')
+                    myexecute('ls run_DM*.dat | xargs -n 1 -I{} python medfilt_deredden.py --file {}')
                     myexecute('mkdir cleaned_ts')
-                    myexecute('mv run_DM*_red.inf cleaned_ts')
-                    myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft')
+                    myexecute('mv run_DM*_dered.inf cleaned_ts')
+                    myexecute('mv run_DM*_dered.dat cleaned_ts')
                 else: # only riptide detrend
-                    myexecute('ls run_DM*.fft | xargs -n 1 rednoise')
                     myexecute('mkdir cleaned_ts')
-                    myexecute('mv run_DM*_red.inf cleaned_ts')
-                    myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft')
+                    myexecute('mv run_DM*.inf cleaned_ts')
+                    myexecute('realfft -inv -outdir cleaned_ts run_DM*.fft')
+                myexecute(f'rffa -c {riptide_config_file} cleaned_ts/*.inf') # since the correct yaml file was set earlier
         else:
             print(f"{run_name}: Skipping zapping.")
             myexecute(f'rffa -c {riptide_config_file} run*.inf')
