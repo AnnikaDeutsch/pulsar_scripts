@@ -71,6 +71,12 @@ def main():
     # Get the zaplist
     zaplist = os.path.join(base_dir, 'birds_file.zaplist')
 
+    # Get smooth_glitches.py
+    smooth_glitches = os.path.join(base_dir, 'smooth_glitches.py')
+
+    # Get medfilt_deredden.py
+    medfilt_deredden = os.path.join(base_dir, 'medfilt_deredden.py')
+
     # Get the dedispersion file
     dedisp_file = os.path.join(base_dir, 'dedisp_nsno.py')
     dedisp_zerodm_file = os.path.join(base_dir, 'dedisp_zerodm_nsno.py')
@@ -90,19 +96,22 @@ def main():
     makedirs('dedispersed_ts/', exist_ok=True) # make a new directory to store the dedispersed files in
     myexecute('python '+dedisp_file) # dedisperse the raw data file
     myexecute('mv run_DM*.* dedispersed_ts') # move the dedispersed time series and associated info files to their directory
-    
+    print(os.getcwd()) # Debug statement to make sure we are still in the base directory
+    myexecute('ls') # Debug statement to make sure all the dedispersed files actually got moved 
+
     # clean2: Perform zapping with zero-DMing 
     myexecute('cp clean1_rfifind.mask clean2_rfifind.mask') # use the rfifind mask already generated for zero-DMing
     myexecute('cp clean1_rfifind.stats clean2_rfifind.stats') # use the stats already generated 
     myexecute('prepdata -mask clean2_rfifind.mask -zerodm -nobary -o clean2_topo_DM0.00 -dm 0.0 -mask clean2_rfifind.mask '+raw_data_file)
     myexecute('realfft clean2_topo_DM0.00.dat')
-    myexecute(f'cp clean1guppi_55712_NGC6441_0010_subs_0001.fits_rfifind.inf {birds_inf_file2}')
+    myexecute(f'cp clean1_rfifind.inf {birds_inf_file2}')
     myexecute('zapbirds -zap -zapfile '+zaplist+' clean2_topo_DM0.00.fft')
     # Perform dedispersion and save dedispersed timeseries in a directory
     makedirs('dedispersed_zerodm_ts/', exist_ok=True) # make a new directory to store the dedispersed files in
     myexecute('python '+dedisp_zerodm_file) # dedisperse the raw data file
     myexecute('mv run_DM*.* dedispersed_zerodm_ts') # move the dedispersed time series and associated info files to their directory
-
+    print(os.getcwd()) # Debug statement to make sure we are still in the base directory
+    myexecute('ls') # Debug statement to make sure all the dedispersed files actually got moved 
 
     # Loop through the runs and perform them each
     for run, conditions in runs.items():
@@ -134,18 +143,20 @@ def main():
         if clean1 or clean2:
             if clean1: 
                 print(f"{run_name}: Performing zapping...") # debug statement
-                myexecute('cp birds_file1.inf birds_file.inf')
+                # I believe I don't need to do this step, since it is already able to zap just fine, which is the only point of the birds
+                #get_birds = os.path.join(base_dir, 'birds_file1.inf')
+                #myexecute(f'cp {get_birds} birds_file.inf')
                 myexecute('realfft run_DM*.dat')
                 myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
                 # Perform glitch preprocessing, with manual inspection (after dedispersion)
                 myexecute(f'realfft -inv run_DM*.fft')
-                myexecute(f'python smooth_glitches.py --sigma_thresh 5.0 --inspect --file run_DM*.dat')
+                myexecute(f'python {smooth_glitches} --sigma_thresh 5.0 --inspect --file run_DM*.dat')
                 myexecute(f'realfft run_DM*.dat')
                 myexecute('ls -lh run_DM*.fft') # check whether file timestamps or sizes changed
                 print("Check: simple_zapbirds.py completed") # debug statement       
             if clean2: 
                 print(f"{run_name}: Performing zapping...") # debug statement
-                myexecute('cp birds_file2.inf birds_file.inf')
+                #myexecute('cp birds_file2.inf birds_file.inf')
                 myexecute('realfft run_DM*.dat')
                 myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
                 myexecute('ls -lh run_DM*.fft') # check whether file timestamps or sizes changed
@@ -158,7 +169,7 @@ def main():
                     myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft')
                 elif scipy_red: # just medfilt, no riptide detrend
                     myexecute('realfft -inv run_DM*.fft')
-                    myexecute('ls run_DM*.dat | xargs -n 1 -I{} python medfilt_deredden.py --file {}')
+                    myexecute('ls run_DM*.dat | xargs -n 1 -I{} python'+medfilt_deredden+'  --file {}')
                     myexecute('mkdir cleaned_ts')
                     myexecute('mv run_DM*_dered.inf cleaned_ts')
                     myexecute('mv run_DM*_dered.dat cleaned_ts')
