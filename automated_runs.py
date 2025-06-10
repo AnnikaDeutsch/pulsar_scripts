@@ -122,7 +122,7 @@ def main():
         if riptide_red:
             riptide_config_file = os.path.join(base_dir, 'config_file.yml')
         else:
-            riptide_config_file = os.path.join(base_dir, 'skip_detrend_config_file.yml')
+            riptide_config_file = os.path.join(base_dir, 'config_file.yml')
 
         # Get the name of the run
         run_name = run
