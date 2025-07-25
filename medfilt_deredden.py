@@ -269,11 +269,16 @@ def main():
 
     args = parser.parse_args()
 
+    # Read in filename properly
+    file = args.file
+    if file.endswith(".dat"):
+        file = file[:-4]
+
     # Convert the presto .dat file to a numpy file
-    dat = np.fromfile(f"{args.file}.dat", dtype=np.float32)
+    dat = np.fromfile(f"{file}.dat", dtype=np.float32)
 
     # Make t array from inf file
-    n_points, dt = read_inf_file(f"{args.file}.inf")
+    n_points, dt = read_inf_file(f"{file}.inf")
     t = np.arange(0, dt*n_points, dt) # time array assocated with dat
 
     # Determine minimum acceptable width
@@ -292,7 +297,7 @@ def main():
     dat_dereddened = my_deredden(t, dat, width, inplace=args.inplace)
 
     # Convert the dereddened timeseries back to a presto .dat file
-    base_filename = args.file
+    base_filename = file
     dat_dereddened.tofile(f"{base_filename}_dered.dat")
     print(f"Saved dereddened timeseries to {base_filename}_dered.dat")
 

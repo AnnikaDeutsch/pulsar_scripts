@@ -182,11 +182,16 @@ def main():
 
     args = parser.parse_args()
 
+    # Read in filename properly
+    file = args.file
+    if file.endswith(".dat"):
+        file = file[:-4]
+
     # Convert the presto .dat file to a numpy file
-    pulse = np.fromfile(f"{args.file}.dat", dtype=np.float32)
+    pulse = np.fromfile(f"{file}.dat", dtype=np.float32)
 
     # Make t array from inf file
-    n_points, dt = read_inf_file(f"{args.file}.inf")
+    n_points, dt = read_inf_file(f"{file}.inf")
     t = np.arange(0, dt*n_points, dt) # time array assocated with dat
 
     # Detect glitches:
@@ -210,7 +215,7 @@ def main():
     cleaned_pulse = interpolate_cleaned_pulse(pulse, t, glitch_windows) 
 
     # Convert the dereddened timeseries back to a presto .dat file
-    base_filename = args.file
+    base_filename = file
     cleaned_pulse.tofile(f"{base_filename}_smoothed.dat")
     print(f"Saved smoothed timeseries to {base_filename}_smoothed.dat")
 
