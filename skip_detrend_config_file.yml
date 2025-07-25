@@ -57,9 +57,10 @@ dmselect:
   # If left blank, no latitude-dependent cap on the maximum trial DM is applied
   dmsinb_max: 
 
-
+dereddening:
+  # Width of the running median window in seconds used by the median subtraction
   # routine before searching the input time series
-        rmed_width: 5.0
+  rmed_width: 5.0
 
   # 'minpts' parameter passed to the ffa_search() function
   rmed_minpts: 101
