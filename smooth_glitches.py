@@ -44,7 +44,7 @@ def compute_derivative(ts):
 
 def detect_glitches(t, pulse, sigma_thresh=5.0, plot=False):
     # 1) estimate typical amplitude using median filter
-    kernel_size = int(len(t) / 10)  # ~0.5 sec if 10 sec total duration
+    kernel_size = min(50, int(len(t) / 10))  # ~0.5 sec if 10 sec total duration
     if kernel_size % 2 == 0:
         kernel_size += 1
     envelope = medfilt(np.abs(pulse), kernel_size=kernel_size)
@@ -132,7 +132,7 @@ def interpolate_cleaned_pulse(pulse, t, glitch_windows, plot=False):
     cleaned_pulse[mask] = interp_func[mask]
 
     # Step 4: Calculate a new envelope without the glitch regions
-    kernel_size = int(len(t) / 10)  # ~0.5 sec if 10 sec total duration
+    kernel_size = min(50, int(len(t) / 10))  # ~0.5 sec if 10 sec total duration
     if kernel_size % 2 == 0:
         kernel_size += 1
     envelope = medfilt(np.abs(cleaned_pulse), kernel_size=kernel_size)

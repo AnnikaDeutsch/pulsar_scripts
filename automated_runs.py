@@ -150,7 +150,7 @@ def main():
                 myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
                 # Perform glitch preprocessing, with manual inspection (after dedispersion)
                 myexecute(f'realfft -inv run_DM*.fft')
-                myexecute(f'python {smooth_glitches} --sigma_thresh 5.0 --inspect --file run_DM*.dat')
+                myexecute('ls run_DM*.dat | xargs -n 1 -I{} python '+smooth_glitches+' --sigma_thresh 6.0 --file {}')
                 myexecute(f'realfft run_DM*.dat')
                 myexecute('ls -lh run_DM*.fft') # check whether file timestamps or sizes changed
                 print("Check: simple_zapbirds.py completed") # debug statement       
