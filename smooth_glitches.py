@@ -43,6 +43,7 @@ def compute_derivative(ts):
     return np.diff(ts, prepend=ts[0])
 
 def detect_glitches(t, pulse, sigma_thresh=5.0, plot=False):
+    no_glitches = False
     # 1) estimate typical amplitude using median filter
     kernel_size = min(50, int(len(t) / 10))  # ~0.5 sec if 10 sec total duration
     if kernel_size % 2 == 0:
@@ -67,21 +68,25 @@ def detect_glitches(t, pulse, sigma_thresh=5.0, plot=False):
     # Step 1: Sort (just in case)
     all_glitch_idxs = np.sort(all_glitch_idxs)
 
-    # Step 2: Compute gaps
+    # 6) Compute gaps
     diffs = np.diff(all_glitch_idxs)
 
-    # Step 3: Set a gap threshold to split clusters (e.g., 50)
+    # 7) Set a gap threshold to split clusters (e.g., 50)
     n_points = len(t)
     threshold = (n_points) / 20
     split_indices = np.where(diffs > threshold)[0] + 1
 
-    # Step 4: Split into clusters
+    # 8) Split into clusters
     clusters = np.split(all_glitch_idxs, split_indices)
 
-    # Step 5: Extract start and end of each cluster as tuples
-    glitch_idx_bounds = [(cluster[0], cluster[-1]) for cluster in clusters]
+    # 9) Extract start and end of each cluster as tuples
+    if len(clusters) == 0:
+        no_glitches = True
+        glitch_idx_bounds = np.array([0])
+    else:
+        glitch_idx_bounds = [(cluster[0], cluster[-1]) for cluster in clusters]
 
-    # 4.5.1) optional plot timeseries
+    # optional plot timeseries
     if plot:
         plt.figure(figsize=(12, 4))
         plt.plot(t, pulse, label="Time Series")
@@ -97,7 +102,7 @@ def detect_glitches(t, pulse, sigma_thresh=5.0, plot=False):
         plt.tight_layout()
         plt.show()
 
-    # 4.5.2) plot residuls: 
+    # plot residuls: 
     if plot:
         plt.figure(figsize=(12, 4))
         plt.plot(t, resid, label="Residuals")
@@ -110,58 +115,61 @@ def detect_glitches(t, pulse, sigma_thresh=5.0, plot=False):
         plt.tight_layout()
         plt.show()
     
-    return glitch_idx_bounds
+    return glitch_idx_bounds, no_glitches
 
-def interpolate_cleaned_pulse(pulse, t, glitch_windows, plot=False):   
-    # Copy original
-    cleaned_pulse = pulse.copy()
+def interpolate_cleaned_pulse(pulse, t, glitch_windows, no_glitches, plot=False):
+    if no_glitches:
+        return pulse
+    else:
+        # Copy original
+        cleaned_pulse = pulse.copy()
 
-    # Step 1: Create a mask of glitch regions 
-    mask = np.zeros_like(pulse, dtype=bool)
-    for start, end in glitch_windows:
-        mask[start:end] = True
-
-    # Step 2: Interpolate over non-glitch regions
-    interp_func = np.interp(
-        x=t,
-        xp=t[~mask],
-        fp=cleaned_pulse[~mask]
-    )
-
-    # Step 3: Replace glitch regions
-    cleaned_pulse[mask] = interp_func[mask]
-
-    # Step 4: Calculate a new envelope without the glitch regions
-    kernel_size = min(50, int(len(t) / 10))  # ~0.5 sec if 10 sec total duration
-    if kernel_size % 2 == 0:
-        kernel_size += 1
-    envelope = medfilt(np.abs(cleaned_pulse), kernel_size=kernel_size)
-
-    # Step 5: Use the ENVELOPE in the glitch regions as the interpolation (seems smoother)
-    final_pulse = pulse.copy()
-    final_pulse[mask] = envelope[mask]
-
-    # Step 6: Optional Plot
-    if plot:
-        plt.figure(figsize=(12, 4))
-        plt.plot(t, pulse, label='Original Pulse', alpha=0.5)
-        plt.plot(t, cleaned_pulse, label='Interpolated Pulse', color='green', linewidth=1.5)
-        plt.plot(t, final_pulse - 15.0, label="Envelope Pulse (offset)", color='orange')
-        # Highlight glitch regions
+        # Step 1: Create a mask of glitch regions 
+        mask = np.zeros_like(pulse, dtype=bool)
         for start, end in glitch_windows:
-            plt.axvspan(t[start], t[end], color='red', alpha=0.2, label='Glitch Region')
-        # Prevent duplicate legend entries
-        handles, labels = plt.gca().get_legend_handles_labels()
-        unique = dict(zip(labels, handles))
-        plt.legend(unique.values(), unique.keys())
-        plt.xlabel("Time (s)")
-        plt.ylabel("Amplitude")
-        plt.title("Glitch Interpolation Visualization")
-        plt.grid(True)
-        plt.tight_layout()
-        plt.show()
+            mask[start:end] = True
 
-    return cleaned_pulse
+        # Step 2: Interpolate over non-glitch regions
+        interp_func = np.interp(
+            x=t,
+            xp=t[~mask],
+            fp=cleaned_pulse[~mask]
+        )
+
+        # Step 3: Replace glitch regions
+        cleaned_pulse[mask] = interp_func[mask]
+
+        # Step 4: Calculate a new envelope without the glitch regions
+        kernel_size = min(50, int(len(t) / 10))  # ~0.5 sec if 10 sec total duration
+        if kernel_size % 2 == 0:
+            kernel_size += 1
+        envelope = medfilt(np.abs(cleaned_pulse), kernel_size=kernel_size)
+
+        # Step 5: Use the ENVELOPE in the glitch regions as the interpolation (seems smoother)
+        final_pulse = pulse.copy()
+        final_pulse[mask] = envelope[mask]
+
+        # Step 6: Optional Plot
+        if plot:
+            plt.figure(figsize=(12, 4))
+            plt.plot(t, pulse, label='Original Pulse', alpha=0.5)
+            plt.plot(t, cleaned_pulse, label='Interpolated Pulse', color='green', linewidth=1.5)
+            plt.plot(t, final_pulse - 15.0, label="Envelope Pulse (offset)", color='orange')
+            # Highlight glitch regions
+            for start, end in glitch_windows:
+                plt.axvspan(t[start], t[end], color='red', alpha=0.2, label='Glitch Region')
+            # Prevent duplicate legend entries
+            handles, labels = plt.gca().get_legend_handles_labels()
+            unique = dict(zip(labels, handles))
+            plt.legend(unique.values(), unique.keys())
+            plt.xlabel("Time (s)")
+            plt.ylabel("Amplitude")
+            plt.title("Glitch Interpolation Visualization")
+            plt.grid(True)
+            plt.tight_layout()
+            plt.show()
+
+        return cleaned_pulse
 
 def read_inf_file(file):
     """Read in the input file to get n_points and dt"""
@@ -199,7 +207,7 @@ def main():
         accept = False
         sigma = args.sigma_thresh
         while accept != True:
-            glitch_windows = detect_glitches(t, pulse, 
+            glitch_windows, no_glitches = detect_glitches(t, pulse, 
                                             sigma_thresh=sigma, plot=True)
             # Ask user if they are happy with the flagged glitches
             ask = bool(input("Are these bounds acceptable? Enter True if yes, leave blank if no: "))
@@ -208,11 +216,11 @@ def main():
             else:
                 sigma = float(input("Enter a new sigma_thresh (float): "))
     else:
-        glitch_windows = detect_glitches(t, pulse, 
+        glitch_windows, no_glitches = detect_glitches(t, pulse, 
                                         sigma_thresh=args.sigma_thresh)
     
     # Smooth pulse:
-    cleaned_pulse = interpolate_cleaned_pulse(pulse, t, glitch_windows) 
+    cleaned_pulse = interpolate_cleaned_pulse(pulse, t, glitch_windows, no_glitches) 
 
     # Convert the dereddened timeseries back to a presto .dat file
     base_filename = file
