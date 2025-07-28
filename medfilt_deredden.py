@@ -218,16 +218,19 @@ def find_crossover_frequency(f, P, min_segment_length=5):
     N = len(f)
 
     best_rss = np.inf
-    best_break = None
+    best_break = None # index of break in frequency array
 
-    log_f = log_f[np.isfinite(log_f)]
-    log_P = log_P[np.isfinite(log_P)]
+    mask_again = (np.isfinite(log_f)) & (np.isfinite(log_P))
+    log_f = log_f[mask_again]
+    log_P = log_P[mask_again]
+
+    # Make sure log_f and log_P same length, throw error if not
+    if len(log_f) != len(log_P):
+        raise TypeError("expected log_f and log_P to have same length")
 
     # Try every possible break point within bounds
     for i in range(min_segment_length, N - min_segment_length):
         # Fit red-noise segment
-        print(f'length of log_f[:i]: {log_f[:i]}')
-        print(f'length of log_P[:i]: {log_P[:i]}')
         coeffs1 = np.polyfit(log_f[:i], log_P[:i], 1)
         pred1 = np.polyval(coeffs1, log_f[:i])
         rss1 = np.sum((log_P[:i] - pred1) ** 2)
