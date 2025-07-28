@@ -202,6 +202,17 @@ def find_crossover_frequency(f, P, min_segment_length=5):
         Estimated crossover frequency where white noise begins to dominate
         over red noise.
     """
+    # make sure f and P are positive, throw an error if not
+    if np.any(f <= 0):
+        raise ValueError("All frequency values must be positive")
+    if np.any(P <= 0):
+        raise ValueError("All power values must be positive")
+    
+    # Filter f and P for 0 or negative values:
+    mask_non_positive = (f>0) & (P>0)
+    f = f[mask_non_positive]
+    P = P[mask_non_positive]
+
     log_f = np.log10(f)
     log_P = np.log10(P)
     N = len(f)
@@ -215,6 +226,8 @@ def find_crossover_frequency(f, P, min_segment_length=5):
     # Try every possible break point within bounds
     for i in range(min_segment_length, N - min_segment_length):
         # Fit red-noise segment
+        print(f'length of log_f[:i]: {log_f[:i]}')
+        print(f'length of log_P[:i]: {log_P[:i]}')
         coeffs1 = np.polyfit(log_f[:i], log_P[:i], 1)
         pred1 = np.polyval(coeffs1, log_f[:i])
         rss1 = np.sum((log_P[:i] - pred1) ** 2)
