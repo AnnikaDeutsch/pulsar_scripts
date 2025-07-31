@@ -202,16 +202,16 @@ def find_crossover_frequency(f, P, min_segment_length=5):
         Estimated crossover frequency where white noise begins to dominate
         over red noise.
     """
+    # Filter f and P for 0 or negative values:
+    mask_non_positive = (f>0) & (P>0)
+    f = f[mask_non_positive]
+    P = P[mask_non_positive]
+
     # make sure f and P are positive, throw an error if not
     if np.any(f <= 0):
         raise ValueError("All frequency values must be positive")
     if np.any(P <= 0):
         raise ValueError("All power values must be positive")
-    
-    # Filter f and P for 0 or negative values:
-    mask_non_positive = (f>0) & (P>0)
-    f = f[mask_non_positive]
-    P = P[mask_non_positive]
 
     log_f = np.log10(f)
     log_P = np.log10(P)
