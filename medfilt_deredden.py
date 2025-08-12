@@ -61,7 +61,7 @@ def my_deredden(t, pulse, width, inplace=False):
         The de-reddened TimeSeries, if 'inplace' was set to False
     """
     dt = t[1]-t[0]
-    width_samples = int(round(width / dt))
+    width_samples = int(width / dt)
 
     if width_samples % 2 == 0:
         width_samples += 1  # medfilt requires an odd kernel size
