@@ -48,11 +48,9 @@ def main():
     cand_file = args.file
     cand = riptide.load_json(cand_file)
     profile = cand.profile
-    print(cand.params)
 
     # Get stdev of top 10 value phases
     stdev = get_stdev(profile)
-    print(stdev)
 
     # ---- Make a backup ----
     backup_file = cand_file + ".bak"
@@ -65,7 +63,7 @@ def main():
     # Save back to JSON
     riptide.save_json(cand_file, cand, indent=4)
 
-    print(f"Added phase_stdev to params in {cand_file}")
+    print(f"Added phase_stdev to params in {cand_file}:")
     print(cand.params)
 
 
