@@ -80,7 +80,10 @@ def detect_glitches(t, pulse, sigma_thresh=5.0, plot=False):
     clusters = np.split(all_glitch_idxs, split_indices)
 
     # 9) Extract start and end of each cluster as tuples
-    if len(clusters) == 0:
+    if (len(clusters) == 1
+        and isinstance(clusters[0], np.ndarray)
+        and clusters[0].dtype == np.int64
+        and clusters[0].size == 0):
         no_glitches = True
         glitch_idx_bounds = [(0,1)]
     else:
