@@ -51,7 +51,7 @@ def I_max(zeta):
     I_max : scalar or array ()
     """ 
     z = np.asarray(zeta, dtype=float)
-    small = np.abs(z) < 1e-7
+    small = np.abs(z) < 1e-8
 
     # When zeta is small, use the series expansion of erf: erf(z) ≈ (2/√π)(z - z^3/3 + z^5/10 - ...)
     series = 1.0 - (z**2)/3.0 + (z**4)/10.0 # erf(z)/z
