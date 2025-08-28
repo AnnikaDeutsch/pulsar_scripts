@@ -1,11 +1,11 @@
 """
-Make a fake pulsar
+Final search pipeline for GC archival data. Modify by cluster and observation as needed.
 
-Created on Thur Apr 23 8:15 AM 2025
+Created on Tue Aug 26 2025
 
 @author: Annika Deutsch
-@date: 4/23/25
-@title: fake_pulsar.py
+@date: 8/26/2025
+@title: automated_search.py
 @CPU: MacBook Pro Apple M3
 @Operating System: Sonoma 14.6.1
 @Interpreter and version no.: python 3.12.2
