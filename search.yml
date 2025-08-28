@@ -1,0 +1,145 @@
+processes: 1
+
+data:
+  # Format of the input DM trials, either 'presto' or 'sigproc'
+  format: presto
+  # OBSERVING BAND PARAMETERS: Leave blank unless necessary
+  # Minimum observing frequency in MHz
+  fmin:
+
+  # Maximum observing frequency in MHz
+  fmax:
+
+  # Number of channels in the data
+  nchans:
+
+
+dmselect:
+  # Minimum DM trial in pc cm^{-3}
+  # If left blank, start at the minimum available trial DM
+  min: 
+
+  # Maximum DM trial in pc cm^{-3}
+  # If left blank, stop at the maximum available trial DM
+  max: 
+
+  # If left blank, no latitude-dependent cap on the maximum trial DM is applied
+  dmsinb_max: 
+
+dereddening:
+  rmed_width: 5.0
+
+  # 'minpts' parameter passed to the ffa_search() function
+  rmed_minpts: 101
+
+
+#
+# The 'ranges' section specifies an arbitrary number (at least one)
+# of period ranges to search, each with their own number of phase bins
+# The 'ranges' section is a list of dictionaries
+# NOTE: The ranges must NOT overlap
+#
+ranges:
+  # Name of the search range, it is only used in logging messages and otherwise irrelevant
+  - name: 'short'
+    ffa_search:
+      # Minimum period for this range, in seconds
+      period_min: 0.10
+      # Maximum period for this range, in seconds
+      period_max: 0.50
+      # Minimum number of output phase bins
+      bins_min: 256
+      # Maximum number of output phase bins
+      bins_max: 280
+      # Minimum number of signal periods that must fit in the data. 
+      fpmin: 8
+      # Multiplicative factor between consecutive boxcar width trials
+      wtsp: 1.5
+      # Boolean for whether to perform dereddening or not
+      deredden: False
+
+    find_peaks:
+      smin: 6.0
+    
+    candidates:
+      bins: 268
+      subints: 32
+
+  - name: 'medium'
+    ffa_search:
+      period_min: 0.50
+      period_max: 2.0
+      bins_min: 256
+      bins_max: 512
+      fpmin: 8
+      wtsp: 1.5
+      deredden: False
+
+    find_peaks:
+      smin: 6.0
+
+    candidates:
+      bins: 384
+      subints: 32
+
+  - name: 'long'
+    ffa_search:
+      period_min: 2.0
+      period_max: 10.0
+      bins_min: 512
+      bins_max: 1024
+      fpmin: 8
+      wtsp: 1.5
+      deredden: False
+
+    find_peaks:
+      smin: 6.0
+
+    candidates:
+      bins: 768
+      subints: 32    
+
+
+# Parameters of the peak clustering that is performed once all DM trials have
+# been searched
+clustering:
+  # Clustering radius in units of 1 / Tobs
+  # Two peaks whose frequencies are within (clrad / Tobs) Hz of each other
+  # are considered part of the same cluster
+  radius: 0.2
+
+
+# Harmonic flagging parameters
+# See the docstring of the htest() function in harmonic_testing.py for details
+# NOTE: this is only a flagging operation, the actual *removal* of candidates 
+# flagged as harmonics is entirely optional, see below
+harmonic_flagging:
+  denom_max: 100
+  phase_distance_max: 1.0
+  dm_distance_max: 3.0
+  snr_distance_max: 3.0
+
+
+# Filters applied to the final list of clusters, *just before* the associated
+# candidate files are produced.
+# The cap on candidate number is applied last, after all unworthy candidates have been removed
+# Any of these fields can be left empty, in which case the corresponding filter is NOT applied
+candidate_filters:
+  # Minimum value for the optimal DM of the candidate
+  dm_min: 
+
+  # Minimum value for the best S/N of the candidate
+  snr_min: 7.0
+
+  # If True, then any cluster flagged as a harmonic of another will NOT be produced as a candidate file
+  # If disk space and candidate inspection resources allow it, consider turning
+  # this option off and saving everything.
+  remove_harmonics: True
+
+  # Maximum number of candidates to be saved as files
+  max_number: 
+
+
+# If True, save a PNG plot for every candidate
+# Candidate files can always be loaded and plotted later
+plot_candidates: False
