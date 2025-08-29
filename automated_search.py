@@ -63,23 +63,23 @@ def myexecute(cmd):
 
 def main():
     # Define params
-    raw_data_file = os.path.join(base_dir, "/path/to/your/datafile.fil")  # Replace with your actual data file path
+    raw_data_file = os.path.join(base_dir, "NGC6752_01L-meertime_1of3_c128_adjlI.fits") 
     time_int = 0.1 # seconds -- adjust as needed
     rfi_out = "clean"  # Replace with actual RFI output name
     birds_file = os.path.join(base_dir, "birdsfile.birds")  # Replace with your actual birds file path
-    dedisp_file = os.path.join(base_dir,"dedisp.py")  # Replace with your actual dedispersion script name
+    dedisp_file = "dedisp.py"  # Replace with your actual dedispersion script name
     riptide_config_skip_dered = os.path.join(base_dir,"search.yml")  # Replace with your actual config file path
 
     # Deal with RFI and dedisperse
     myexecute(f'rfifind -noscales -nooffsets -time {time_int} -o {rfi_out} {raw_data_file}')
-    myexecute(f'prepdata -mask {rfi_out}.mask -zerodm -nobary -o topo_DM0.00 -dm 0.0 {raw_data_file}')
+    myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -zerodm -nobary -o topo_DM0 -dm 0.0 {raw_data_file}')
     myexecute('realfft topo_DM0.dat')
-    input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
-    myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.00.fft')
+    input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file}.")
+    myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
     makedirs('dedispersed_ts/', exist_ok=True) # make a new directory to store the dedispersed files in
-    myexecute(f'DDplan.py -c 33.7 -r 0.39 -w {raw_data_file}')
-    input(f"Script paused. Edit the dedispersion plan file {dedisp_file} as needed (change input and output names, add noscales/nooffsets, turn off subbanding), then press Enter to continue.")
-    myexecute(f'python {dedisp_file}') # dedisperse the raw data file
+    myexecute(f'DDplan.py -c 33.7 -r 0.39 -t 0.00007656 -s 128 -n 128 -f 1283.58 -b 642 -d 60 -w dedisp')
+    input(f"Script paused. Edit the dedispersion plan file dedisp_{dedisp_file} as needed (change input and output names, add noscales/nooffsets, turn off subbanding), then press Enter to continue.")
+    myexecute(f'python dedisp_{dedisp_file}') # dedisperse the raw data file
     myexecute('mv run_DM*.* dedispersed_ts') # move the dedispersed time series and associated info files to their directory
     chdir('dedispersed_ts') # change to the dedispersed directory
     myexecute('realfft run_DM*.dat')
