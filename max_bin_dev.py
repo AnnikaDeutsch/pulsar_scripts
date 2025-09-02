@@ -37,6 +37,24 @@ def get_stdev(file):
     stdev_phases = np.std(norm_phase_bins_sorted[:10])
     return stdev_phases
 
+def get_chi2(profile):
+    mean_profile = np.mean(profile)
+    num_phase_bins = len(profile)
+    chi2 = ((profile - mean_profile)**2.0).sum() / (num_phase_bins -1)
+    return chi2
+
+def get_summed(profile):
+    sum_profile = np.sum(profile)
+    num_phase_bins = len(profile)
+    summed = sum_profile / num_phase_bins
+    return summed
+
+def get_maxmed(profile):
+    median_profile = np.median(profile)
+    max_profile = np.max(profile)
+    maxmed = max_profile - median_profile
+    return maxmed
+
 def main():
     parser = argparse.ArgumentParser(description="Measure the deviation of the phases of the max 10 values in a candidate profile")
 
@@ -52,19 +70,32 @@ def main():
     # Get stdev of top 10 value phases
     stdev = get_stdev(profile)
 
+    # Get chi^2 of profile
+    chi2 = get_chi2(profile)
+
+    # Get summed profile value
+    summed = get_summed(profile)
+
+    # Get maxmed value
+    maxmed = get_maxmed(profile)
+
     # ---- Make a backup ----
     backup_file = cand_file + ".bak"
     shutil.copyfile(cand_file, backup_file)
     print(f"Backup created at {backup_file}")
 
-    # Add new parameter to params dict:
+    # Add new parameters to params dict:
     cand.params["phase_stdev"] = stdev
+    cand.params["chi2"] = chi2
+    cand.params["summed"] = summed
+    cand.params["maxmed"] = maxmed
     
     # Save back to JSON
     riptide.save_json(cand_file, cand, indent=4)
 
-    print(f"Added phase_stdev to params in {cand_file}:")
     print(cand.params)
+
+
 
 
 if __name__ == "__main__":
