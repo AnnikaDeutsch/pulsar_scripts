@@ -125,13 +125,16 @@ def main():
 
             # Check for any candidates that appear in all 4 top 100 lists
             myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 4 {print $2}' > cands.txt")
-            len = myexecute('wc -l < cands.txt')
+            out = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
+            len = int(out.strip())
             if len <= 100:
                 myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 3 {print $2}' >> cands.txt")
-                len_new = myexecute('wc -l < cands.txt')
+                out_new = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
+                len_new = int(out_new.strip())
                 if len_new <= 100:
                     myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 2 {print $2}' >> cands.txt'")
-            len_final = myexecute('wc -l < cands.txt')
+            out_final = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
+            len_final = int(out_final.strip())
             print(f"The final candidates list has {len_final} candidates.")
         else:
             print("Skipping 0-DM dedispersion step.")
@@ -173,13 +176,16 @@ def main():
 
             # Check for any candidates that appear in all 4 top 100 lists
             myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 4 {print $2}' > cands.txt")
-            len = myexecute('wc -l < cands.txt')
+            out = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
+            len = int(out.strip())
             if len <= 100:
                 myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 3 {print $2}' >> cands.txt")
-                len_new = myexecute('wc -l < cands.txt')
+                out_new = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
+                len_new = int(out_new.strip())
                 if len_new <= 100:
                     myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 2 {print $2}' >> cands.txt'")
-            len_final = myexecute('wc -l < cands.txt')
+            out_final = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
+            len_final = int(out_final.strip())
             print(f"The final candidates list has {len_final} candidates.")
         
         # Make sure we go back to the main output directory before starting the next search
