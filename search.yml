@@ -1,4 +1,4 @@
-processes: 1
+processes: 4
 
 data:
   # Format of the input DM trials, either 'presto' or 'sigproc'
