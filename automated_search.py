@@ -20,6 +20,7 @@ from datetime import datetime
 import sys
 import os
 import subprocess
+from pathlib import Path
 
 class Tee:
     def __init__(self, *streams):
@@ -91,12 +92,31 @@ def main():
             myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -zerodm -nobary -o topo_DM0 -dm 0.0 {raw_data_file}')
             myexecute('realfft topo_DM0.dat')
             input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
-            myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
+            # check that the birds file has been created and is named/placed correctly
+            try:
+                myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
+            except FileNotFoundError:
+                input(f"Error: {birds_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
+                myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
             myexecute(f'DDplan.py -c 33.7 -r 0.39 -t 0.00007656 -s 128 -n 128 -f 1283.58 -b 642 -d 60 -w temp')
             input('Reduncdancy input. Press Enter to Skip')
             input(f"Script paused. Edit the dedispersion plan file as needed (change base (run) and raw (full file path) names, add noscales/nooffsets, turn off subbanding, add -zerodm flag, check name is {dedisp_file}, should currently be *temp*), then press Enter to continue.")
-            myexecute(f'python {dedisp_file}') # dedisperse the raw data file
+            # check that the dedisp file has the correct name/inputs
+            try:
+                with open(dedisp_file, 'r') as f:
+                    for line in f:
+                        if line.strip().startswith('rawfiles'):
+                            rawfiles = line.split('=')[1].strip().strip("'\"")
+                    if '../' not in rawfiles:
+                        input("Warning: raw data file incorrect, please fix and then press Enter to continue.")
+                myexecute(f'python {dedisp_file}') # dedisperse the raw data file
+            except FileNotFoundError:
+                input(f"Error: {dedisp_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
+                myexecute(f'python {dedisp_file}') # dedisperse the raw data file
+            except Exception as e:
+                input(f"An error occurred: {e}. Please fix it and then press Enter to continue.")
+                myexecute(f'python {dedisp_file}') # dedisperse the raw data file
             myexecute(f'mv run_DM*.* {dedisp_dir}') # move the dedispersed time series and associated info files to their directory
             chdir(dedisp_dir) # change to the dedispersed directory
             myexecute('realfft run_DM*.dat')
@@ -145,11 +165,31 @@ def main():
             myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -nobary -o topo_DM0 -dm 0.0 {raw_data_file}')
             myexecute('realfft topo_DM0.dat')
             input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
-            myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
+            # Check that the birds file has been created and is named/placed correctly
+            try:
+                myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
+            except FileNotFoundError:
+                input(f"Error: {birds_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
+                myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
             myexecute(f'DDplan.py -c 33.7 -r 0.39 -t 0.00007656 -s 128 -n 128 -f 1283.58 -b 642 -d 60 -w temp')
             input('Redundancy input. Press Enter to skip.')
             input(f"Script paused. Edit the dedispersion plan file as needed (change input and output names, add noscales/nooffsets, turn off subbanding, check for correct name {dedisp_file}, currently called *temp*), then press Enter to continue.")
+            # Check that the dedisp file has the correct name/inputs
+            try:
+                with open(dedisp_file, 'r') as f:
+                    for line in f:
+                        if line.strip().startswith('rawfiles'):
+                            rawfiles = line.split('=')[1].strip().strip("'\"")
+                    if '../' not in rawfiles:
+                        input("Warning: raw data file incorrect, please fix and then press Enter to continue.")
+                myexecute(f'python {dedisp_file}') # dedisperse the raw data file
+            except FileNotFoundError:
+                input(f"Error: {dedisp_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
+                myexecute(f'python {dedisp_file}') # dedisperse the raw data file
+            except Exception as e:
+                input(f"An error occurred: {e}. Please fix it and then press Enter to continue.")
+                myexecute(f'python {dedisp_file}') # dedisperse the raw data file
             myexecute(f'python {dedisp_file}') # dedisperse the raw data file
             myexecute(f'mv run_DM*.* {dedisp_dir}') # move the dedispersed time series and associated info files to their directory
             chdir(dedisp_dir) # change to the dedispersed directory
