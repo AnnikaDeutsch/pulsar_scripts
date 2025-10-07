@@ -94,6 +94,14 @@ def main():
             input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
             # check that the birds file has been created and is named/placed correctly
             try:
+                current_dir = getcwd()
+                keyword = 'with0DM'
+                matches = []
+                for filename in os.listdir(current_dir):
+                    if keyword in filename:
+                        matches.append(filename)
+                if matches[0] != birds_file:
+                    input(f"Warning: birds file, {matches[0]}, named incorrectly, please fix and then press Enter to continue.")
                 myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
             except FileNotFoundError:
                 input(f"Error: {birds_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
@@ -109,10 +117,16 @@ def main():
                         if line.strip().startswith('rawfiles'):
                             rawfiles = line.split('=')[1].strip().strip("'\"")
                     if '../' not in rawfiles:
-                        input("Warning: raw data file incorrect, please fix and then press Enter to continue.")
+                        input(f"Warning: raw data file, {rawfiles}, incorrect, please fix and then press Enter to continue.")
                 myexecute(f'python {dedisp_file}') # dedisperse the raw data file
             except FileNotFoundError:
                 input(f"Error: {dedisp_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
+                with open(dedisp_file, 'r') as f:
+                    for line in f:
+                        if line.strip().startswith('rawfiles'):
+                            rawfiles = line.split('=')[1].strip().strip("'\"")
+                    if '../' not in rawfiles:
+                        input(f"Warning: raw data file, {rawfiles}, incorrect, please fix and then press Enter to continue.")                             
                 myexecute(f'python {dedisp_file}') # dedisperse the raw data file
             except Exception as e:
                 input(f"An error occurred: {e}. Please fix it and then press Enter to continue.")
@@ -167,6 +181,14 @@ def main():
             input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
             # Check that the birds file has been created and is named/placed correctly
             try:
+                current_dir = getcwd()
+                keyword = 'skip0DM'
+                matches = []
+                for filename in os.listdir(current_dir):
+                    if keyword in filename:
+                        matches.append(filename)
+                if matches[0] != birds_file:
+                    input(f"Warning: birds file, {matches[0]}, named incorrectly, please fix and then press Enter to continue.")
                 myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
             except FileNotFoundError:
                 input(f"Error: {birds_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
@@ -182,10 +204,16 @@ def main():
                         if line.strip().startswith('rawfiles'):
                             rawfiles = line.split('=')[1].strip().strip("'\"")
                     if '../' not in rawfiles:
-                        input("Warning: raw data file incorrect, please fix and then press Enter to continue.")
+                        input(f"Warning: raw data file, {rawfiles}, incorrect, please fix and then press Enter to continue.")
                 myexecute(f'python {dedisp_file}') # dedisperse the raw data file
             except FileNotFoundError:
                 input(f"Error: {dedisp_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
+                with open(dedisp_file, 'r') as f:
+                    for line in f:
+                        if line.strip().startswith('rawfiles'):
+                            rawfiles = line.split('=')[1].strip().strip("'\"")
+                    if '../' not in rawfiles:
+                        input(f"Warning: raw data file, {rawfiles}, incorrect, please fix and then press Enter to continue.")                             
                 myexecute(f'python {dedisp_file}') # dedisperse the raw data file
             except Exception as e:
                 input(f"An error occurred: {e}. Please fix it and then press Enter to continue.")
