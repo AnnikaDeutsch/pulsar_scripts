@@ -255,7 +255,7 @@ def main():
                 out_new = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
                 len_new = int(out_new.strip())
                 if len_new <= 100:
-                    myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 2 {print $2}' >> cands.txt'")
+                    myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 2 {print $2}' >> cands.txt")
             out_final = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
             len_final = int(out_final.strip())
             print(f"The final candidates list has {len_final} candidates.")
