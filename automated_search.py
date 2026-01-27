@@ -94,10 +94,9 @@ def main():
             input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
             # check that the birds file has been created and is named/placed correctly
             try:
-                current_dir = getcwd()
                 keyword = 'with0DM'
                 matches = []
-                for filename in os.listdir(current_dir):
+                for filename in os.listdir(base_dir):
                     if keyword in filename:
                         matches.append(filename)
                 if matches[0] != birds_file:
@@ -181,10 +180,9 @@ def main():
             input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
             # Check that the birds file has been created and is named/placed correctly
             try:
-                current_dir = getcwd()
                 keyword = 'skip0DM'
                 matches = []
-                for filename in os.listdir(current_dir):
+                for filename in os.listdir(base_dir):
                     if keyword in filename:
                         matches.append(filename)
                 if matches[0] != birds_file:
