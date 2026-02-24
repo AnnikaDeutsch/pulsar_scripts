@@ -604,7 +604,7 @@ outsubs = False
 
 """
 
-dedisp_template2 = """
+dedisp_template2_with0DM = """
 
 # Loop over the DDplan plans
 for dDM, dsubDM, dmspercall, downsamp, subcall, startDM in zip(dDMs, dsubDMs, dmspercalls, downsamps, subcalls, startDMs):
@@ -625,7 +625,32 @@ for dDM, dsubDM, dmspercall, downsamp, subcall, startDM in zip(dDMs, dsubDMs, dm
             myexecute("prepsubband -lodm %.2f -dmstep %.2f -numdms %d -downsamp %d -o %s %s" %
                       (loDM, dDM, dmspercall, datdownsamp, basename, subnames))
         else:
-            myexecute("prepsubband -nsub %d -lodm %.2f -dmstep %.2f -numdms %d -downsamp %d -o %s %s" %
+            myexecute("prepsubband -noscales -nooffsets -zerodm -nsub %d -lodm %.2f -dmstep %.2f -numdms %d -downsamp %d -o %s %s" %
+                      (nsub, loDM, dDM, dmspercall, downsamp, basename, rawfiles))
+"""
+
+dedisp_template2_skip0DM = """
+
+# Loop over the DDplan plans
+for dDM, dsubDM, dmspercall, downsamp, subcall, startDM in zip(dDMs, dsubDMs, dmspercalls, downsamps, subcalls, startDMs):
+    # Loop over the number of calls
+    for ii in range(subcall):
+        subDM = startDM + (ii+0.5)*dsubDM
+        loDM = startDM + ii*dsubDM
+        if outsubs:
+            # Get our downsampling right
+            subdownsamp = downsamp // 2
+            datdownsamp = 2
+            if downsamp < 2: subdownsamp = datdownsamp = 1
+            # First create the subbands
+            myexecute("prepsubband -sub -subdm %.2f -nsub %d -downsamp %d -o %s %s" %
+                      (subDM, nsub, subdownsamp, basename, rawfiles))
+            # And now create the time series
+            subnames = basename+"_DM%.2f.sub[0-9]*"%subDM
+            myexecute("prepsubband -lodm %.2f -dmstep %.2f -numdms %d -downsamp %d -o %s %s" %
+                      (loDM, dDM, dmspercall, datdownsamp, basename, subnames))
+        else:
+            myexecute("prepsubband -noscales -nooffsets -nsub %d -lodm %.2f -dmstep %.2f -numdms %d -downsamp %d -o %s %s" %
                       (nsub, loDM, dDM, dmspercall, downsamp, basename, rawfiles))
 """
 
@@ -647,6 +672,8 @@ def usage():
   [-p #procs, --procs=nprocs]     : # CPUs dedispersing for mpiprepsubband (default = 1)
   [-r resolution, --res=res]      : Acceptable time resolution (ms)
   [-w, --write]                   : Write a dedisp.py file for the plan
+  [-W dedisp.py, --wname=dedisp.py] : Write a dedisp.py file with the specified name
+  [-zdm, --zerodm]                : include zero DM-ing in the dedispersion plan (default is to skip it)
 
   The program generates a good plan for de-dispersing raw data.  It
   trades a small amount of sensitivity in order to save computation costs.
@@ -664,10 +691,12 @@ if __name__ == "__main__":
     try:
         opts, args = getopt.getopt(
             sys.argv[1:],
-            "hwo:l:d:f:b:n:k:c:t:s:p:r:",
+            "hwo:l:d:f:b:n:k:c:t:s:p:r:W:zdm:",
             [
                 "help",
                 "write",
+                "zerodm",
+                "wname=",
                 "output=",
                 "loDM=",
                 "hiDM=",
@@ -702,6 +731,8 @@ if __name__ == "__main__":
     ok_smearing = 0.0
     device = "/xwin"
     write_dedisp = False
+    dedisp_outfile = None
+    zerodm = False
     blocklen = 1024
 
     if len(args):
@@ -765,6 +796,11 @@ from '%s'
             sys.exit()
         if o in ("-w", "--write"):
             write_dedisp = True
+        if o in ("-W", "--wname"):
+            write_dedisp = True
+            dedisp_outfile = a
+        if o in ("-z", "--zerodm"):
+            zerodm = True
         if o in ("-o", "--output"):
             device = a
             if not (device.endswith(".eps") or device.endswith(".ps")):
@@ -827,7 +863,8 @@ from '%s'
         dmspercalls = [m.DMs_per_prepsub for m in methods]
         subcalls = [m.numprepsub for m in methods]
         basename, ext = os.path.splitext(args[0])
-        with open("dedisp_%s.py" % basename, "w") as f:
+        outname = dedisp_outfile if dedisp_outfile is not None else f"dedisp_{basename}.py"
+        with open(outname, "w") as f:
             f.write(dedisp_template1)
             f.write("nsub = %d\n\n" % numsubbands)
             f.write("basename = %s\n" % repr(basename))
@@ -862,7 +899,10 @@ startDMs    = %s\n"""
 dmspercalls = %s\n"""
                 % repr(dmspercalls)
             )
-            f.write(dedisp_template2)
+            if zerodm:
+                f.write(dedisp_template2_with0DM)
+            else:
+                f.write(dedisp_template2_skip0DM)
 
     # The following is an instance of an "observation" class
     # Here's one for a "best" resolution GBT search using the SPIGOT
