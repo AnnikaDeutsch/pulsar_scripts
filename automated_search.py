@@ -21,6 +21,7 @@ import sys
 import os
 import subprocess
 from pathlib import Path
+import argparse
 
 class Tee:
     def __init__(self, *streams):
@@ -63,17 +64,23 @@ def myexecute(cmd):
     process.wait()
 
 def main():
+    parser = argparse.ArgumentParser(description="Search PSRFITS data with and without 0-DM dedispersion, using riptide.")
+    parser.add_argument("raw_data", help="Path to the raw PSRFITS data file.")
+    parser.add_argument("--rfifind_time", "-rt", type=float, default=0.1, help="Time interval (in seconds) for rfifind. Default is 0.1s.")
+    args = parser.parse_args()
+
+
     # Define dictionary of searches (with and without 0-DMing)
     searches = {
         "with_0DM": {"with_0DM": True, "birds_file": os.path.join(base_dir, "birdsfile_with0DM.birds"), "dedisp_file": "dedisp_with0DM.py", "dedisp_dir": 'dedispersed_ts_with0DM/'},
         "skip_0DM": {"with_0DM": False, "birds_file": os.path.join(base_dir, "birdsfile_skip0DM.birds"), "dedisp_file": "dedisp_skip0DM.py", "dedisp_dir": 'dedispersed_ts_skip0DM/'},
     }
     # Define params -- not 0-DM dependent
-    raw_data_file = os.path.join(base_dir, "NGC6752_01L-meertime_1of3_c128_adjlI.fits") 
-    time_int = 0.1 # seconds -- adjust as needed
+    raw_data_file = os.path.join(base_dir, args.raw_data)
+    time_int = args.rfifind_time 
     rfi_out = "clean"  # Replace with actual RFI output name
-    riptide_config_skip_dered = os.path.join(base_dir,"search.yml")  # Replace with your actual config file path
-    max_bin_dev_script = os.path.join(base_dir, "max_bin_dev.py")  # Replace with your actual script path
+    riptide_config_skip_dered = os.path.join(base_dir,"search.yml")  
+    max_bin_dev_script = os.path.join(base_dir, "max_bin_dev.py")  
 
     # Run rfifind for both searches (same for both)
     myexecute(f'rfifind -noscales -nooffsets -time {time_int} -o {rfi_out} {raw_data_file}')
