@@ -674,6 +674,7 @@ def usage():
   [-w, --write]                   : Write a dedisp.py file for the plan
   [-W dedisp.py, --wname=dedisp.py] : Write a dedisp.py file with the specified name
   [-zdm, --zerodm]                : include zero DM-ing in the dedispersion plan (default is to skip it)
+  [-rd, --rawdata]                : Specify the raw data file
 
   The program generates a good plan for de-dispersing raw data.  It
   trades a small amount of sensitivity in order to save computation costs.
@@ -691,7 +692,7 @@ if __name__ == "__main__":
     try:
         opts, args = getopt.getopt(
             sys.argv[1:],
-            "hwo:l:d:f:b:n:k:c:t:s:p:r:W:zdm:",
+            "hwo:l:d:f:b:n:k:c:t:s:p:r:W:zdm:rd:",
             [
                 "help",
                 "write",
@@ -709,6 +710,7 @@ if __name__ == "__main__":
                 "subbands=",
                 "procs=",
                 "res=",
+                "rawdata=",
             ],
         )
 
@@ -734,6 +736,7 @@ if __name__ == "__main__":
     dedisp_outfile = None
     zerodm = False
     blocklen = 1024
+    rawdata = None
 
     if len(args):
         fname, ext = os.path.splitext(args[0])
@@ -801,6 +804,8 @@ from '%s'
             dedisp_outfile = a
         if o in ("-z", "--zerodm"):
             zerodm = True
+        if o in ("-rd", "--rawdata"):
+            rawdata = a
         if o in ("-o", "--output"):
             device = a
             if not (device.endswith(".eps") or device.endswith(".ps")):
@@ -867,8 +872,11 @@ from '%s'
         with open(outname, "w") as f:
             f.write(dedisp_template1)
             f.write("nsub = %d\n\n" % numsubbands)
-            f.write("basename = %s\n" % repr(basename))
-            f.write("rawfiles = %s\n\n" % repr(args[0]))
+            f.write("basename = \'run\'\n")
+            if rawdata is not None:
+                f.write("rawdata = %s\n\n" % repr(rawdata))
+            else:
+                f.write("rawfiles = %s\n\n" % repr(args[0]))
             f.write(
                 """# dDM steps from DDplan.py
 dDMs        = %s\n"""
