@@ -202,7 +202,12 @@ def main():
                 len_new = int(out_new.strip())
                 if len_new <= 100:
                     myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 2 {print $2}' >> cands.txt", run=not args.dry_run)
-            out_final = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
+            if args.dry_run:
+                print("\nRunning: 'wc -l < cands.txt'")
+                print("[dry-run] Command not executed.\n")
+                out_final = "0\n"  # pretend zero lines
+            else:
+                out_final = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
             len_final = int(out_final.strip())
             print(f"The final candidates list has {len_final} candidates.")
         
