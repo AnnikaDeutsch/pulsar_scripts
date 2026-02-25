@@ -82,7 +82,8 @@ def main():
     time_int = args.rfifind_time 
     rfi_out = "clean"  # Replace with actual RFI output name
     riptide_config_skip_dered = os.path.join(base_dir,"search.yml")  
-    max_bin_dev_script = os.path.join(base_dir, "max_bin_dev.py")  
+    max_bin_dev_script = os.path.join(base_dir, "max_bin_dev.py") 
+    my_DDplan = os.path.join(base_dir, "my_DDplan.py")
 
     # Run rfifind for both searches (same for both)
     myexecute(f'rfifind -noscales -nooffsets -time {time_int} -o {rfi_out} {raw_data_file}')
@@ -118,7 +119,7 @@ def main():
                     input(f"Error: {birds_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
                     myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
-            myexecute(f'python my_DDplan.py -c {args.dm_coherent} -w -W {dedisp_file} -R {raw_data_file}')
+            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -w -W {dedisp_file} -R {raw_data_file}')
             input('Redundancy input. Press Enter to Skip')
             myexecute(f'python {dedisp_file}') # dedisperse the raw data file
             myexecute(f'mv run_DM*.* {dedisp_dir}') # move the dedispersed time series and associated info files to their directory
@@ -188,7 +189,7 @@ def main():
                     myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
 
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
-            myexecute(f'python my_DDplan.py -c {args.dm_coherent} -z -w -W {dedisp_file} -R {raw_data_file}')
+            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -z -w -W {dedisp_file} -R {raw_data_file}')
             input('Redundancy input. Press Enter to Skip')
             myexecute(f'python {dedisp_file}') # dedisperse the raw data file
             myexecute(f'mv run_DM*.* {dedisp_dir}') # move the dedispersed time series and associated info files to their directory
