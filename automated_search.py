@@ -67,15 +67,15 @@ def main():
     parser = argparse.ArgumentParser(description="Search PSRFITS data with and without 0-DM dedispersion, using riptide.")
     parser.add_argument("raw_data", help="Path to the raw PSRFITS data file.")
     parser.add_argument("--rfifind_time", "-rt", type=float, default=0.1, help="Time interval (in seconds) for rfifind. Default is 0.1s.")
-    parser.add_argument("--birdsfile", "-bf", type=str, help="Path to the birds file to use for both searches. If not provided, the script will prompt you to create separate birds files for each search.")
+    parser.add_argument("--birdsfile", "-bf", required=True, type=str, help="Path to the birds file to use for both searches. If not provided, the script will prompt you to create separate birds files for each search.")
     parser.add_argument("--dm_coherent", "-dmc", float, default=33.7, help="DM of coherent dedispersion.")
     args = parser.parse_args()
 
 
     # Define dictionary of searches (with and without 0-DMing)
     searches = {
-        "with_0DM": {"include": True, "birds_file": os.path.join(base_dir, "birdsfile_with0DM.birds"), "dedisp_file": "dedisp_with0DM.py", "dedisp_dir": 'dedispersed_ts_with0DM/'},
-        "skip_0DM": {"include": False, "birds_file": os.path.join(base_dir, "birdsfile_skip0DM.birds"), "dedisp_file": "dedisp_skip0DM.py", "dedisp_dir": 'dedispersed_ts_skip0DM/'},
+        "with_0DM": {"include": True, "dedisp_file": "dedisp_with0DM.py", "dedisp_dir": 'dedispersed_ts_with0DM/'},
+        "skip_0DM": {"include": False, "dedisp_file": "dedisp_skip0DM.py", "dedisp_dir": 'dedispersed_ts_skip0DM/'},
     }
     # Define params -- not 0-DM dependent
     raw_data_file = os.path.join(base_dir, args.raw_data)
@@ -92,13 +92,7 @@ def main():
         zeroDM = params["include"]
         dedisp_file = params["dedisp_file"]
         dedisp_dir = params["dedisp_dir"]
-
-        provided_birds_file = False
-        if args.birdsfile:
-            birds_file = args.birdsfile
-            provided_birds_file = True
-        else:
-            birds_file = params["birds_file"]
+        birds_file = os.path.join(base_dir, args.birdsfile)
 
         print(f"\nStarting search: {search_name} (with_0DM={zeroDM})\n")
         if zeroDM:
@@ -106,7 +100,7 @@ def main():
             # ----- Deal with RFI and dedisperse -------
             myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -zerodm -nobary -o topo_DM0 -dm 0.0 {raw_data_file}')
             myexecute('realfft topo_DM0.dat')
-            if provided_birds_file:
+            if birds_file:
                 myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
             else:
                 input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
@@ -175,7 +169,7 @@ def main():
             myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -nobary -o topo_DM0 -dm 0.0 {raw_data_file}')
             myexecute('realfft topo_DM0.dat')
 
-            if provided_birds_file:
+            if birds_file:
                 myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
             else:
                 input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
