@@ -674,8 +674,8 @@ def usage():
   [-r resolution, --res=res]      : Acceptable time resolution (ms)
   [-w, --write]                   : Write a dedisp.py file for the plan
   [-W dedisp.py, --wname=dedisp.py] : Write a dedisp.py file with the specified name
-  [-zdm, --zerodm]                : include zero DM-ing in the dedispersion plan (default is to skip it)
-  [-rd, --rawdata]                : Specify the raw data file
+  [-z, --zerodm]                : include zero DM-ing in the dedispersion plan (default is to skip it)
+  [-R, --rawfiles]                : Specify the raw data file
 
   The program generates a good plan for de-dispersing raw data.  It
   trades a small amount of sensitivity in order to save computation costs.
@@ -711,7 +711,7 @@ if __name__ == "__main__":
                 "subbands=",
                 "procs=",
                 "res=",
-                "rawdata=",
+                "rawfiles=",
             ],
         )
 
@@ -737,7 +737,7 @@ if __name__ == "__main__":
     dedisp_outfile = None
     zerodm = False
     blocklen = 1024
-    rawdata = None
+    rawfiles = None
 
     if len(args):
         fname, ext = os.path.splitext(args[0])
@@ -805,8 +805,8 @@ from '%s'
             dedisp_outfile = a
         if o in ("-z", "--zerodm"):
             zerodm = True
-        if o in ("-R", "--rawdata"):
-            rawdata = a
+        if o in ("-R", "--rawfiles"):
+            rawfiles = a
         if o in ("-o", "--output"):
             device = a
             if not (device.endswith(".eps") or device.endswith(".ps")):
@@ -874,8 +874,8 @@ from '%s'
             f.write(dedisp_template1)
             f.write("nsub = %d\n\n" % numsubbands)
             f.write("basename = '%s'\n\n" % basename)
-            if rawdata is not None:
-                f.write("rawfiles = %s\n\n" % repr(rawdata))
+            if rawfiles is not None:
+                f.write("rawfiles = %s\n\n" % repr(rawfiles))
             else:
                 f.write("rawfiles = %s\n\n" % repr(args[0]))
             f.write(
