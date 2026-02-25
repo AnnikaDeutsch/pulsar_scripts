@@ -875,7 +875,7 @@ from '%s'
             f.write("nsub = %d\n\n" % numsubbands)
             f.write("basename = '%s'\n\n" % basename)
             if rawdata is not None:
-                f.write("rawdata = %s\n\n" % repr(rawdata))
+                f.write("rawfiles = %s\n\n" % repr(rawdata))
             else:
                 f.write("rawfiles = %s\n\n" % repr(args[0]))
             f.write(
