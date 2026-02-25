@@ -1,9 +1,10 @@
+#!/usr/bin/env python
+
 """
 Modified version of Scott Ransom's DDPlan.py that makes a few changes in how dedisp_plan.py
 is written.
 """
 
-#!/usr/bin/env python
 from builtins import zip
 import numpy as np
 import presto.ppgplot as ppgplot
@@ -692,7 +693,7 @@ if __name__ == "__main__":
     try:
         opts, args = getopt.getopt(
             sys.argv[1:],
-            "hwo:l:d:f:b:n:k:c:t:s:p:r:W:zdm:rd:",
+            "hwo:l:d:f:b:n:k:c:t:s:p:r:W:z:R:",
             [
                 "help",
                 "write",
@@ -804,7 +805,7 @@ from '%s'
             dedisp_outfile = a
         if o in ("-z", "--zerodm"):
             zerodm = True
-        if o in ("-rd", "--rawdata"):
+        if o in ("-R", "--rawdata"):
             rawdata = a
         if o in ("-o", "--output"):
             device = a
