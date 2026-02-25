@@ -868,12 +868,12 @@ from '%s'
         downsamps = [m.downsamp for m in methods]
         dmspercalls = [m.DMs_per_prepsub for m in methods]
         subcalls = [m.numprepsub for m in methods]
-        basename, ext = os.path.splitext(args[0])
+        basename = os.path.splitext(os.path.basename(args[0]))[0] if len(args) else "run"
         outname = dedisp_outfile if dedisp_outfile is not None else f"dedisp_{basename}.py"
         with open(outname, "w") as f:
             f.write(dedisp_template1)
             f.write("nsub = %d\n\n" % numsubbands)
-            f.write("basename = \'run\'\n")
+            f.write("basename = '%s'\n\n" % basename)
             if rawdata is not None:
                 f.write("rawdata = %s\n\n" % repr(rawdata))
             else:
