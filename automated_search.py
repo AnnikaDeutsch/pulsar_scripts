@@ -101,23 +101,7 @@ def main():
             # ----- Deal with RFI and dedisperse -------
             myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -zerodm -nobary -o topo_DM0 -dm 0.0 {raw_data_file}')
             myexecute('realfft topo_DM0.dat')
-            if birds_file:
-                myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
-            else:
-                input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
-                # check that the birds file has been created and is named/placed correctly
-                try:
-                    keyword = 'with0DM'
-                    matches = []
-                    for filename in os.listdir(base_dir):
-                        if keyword in filename:
-                            matches.append(filename)
-                    if matches[0] != birds_file:
-                        input(f"Warning: birds file, {matches[0]}, named incorrectly, please fix and then press Enter to continue.")
-                    myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
-                except FileNotFoundError:
-                    input(f"Error: {birds_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
-                    myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
+            myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
             myexecute(f'python {my_DDplan} -c {args.dm_coherent} -w -W {dedisp_file} -R {raw_data_file}')
             input('Redundancy input. Press Enter to Skip')
@@ -170,23 +154,7 @@ def main():
             myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -nobary -o topo_DM0 -dm 0.0 {raw_data_file}')
             myexecute('realfft topo_DM0.dat')
 
-            if birds_file:
-                myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
-            else:
-                input(f"Script paused. Inspect the topo fft file and make the birds file. Press Enter once the birds file is ready. Make sure it is named {birds_file} and is in the current directory: {getcwd()}")
-                # check that the birds file has been created and is named/placed correctly
-                try:
-                    keyword = 'skip0DM'
-                    matches = []
-                    for filename in os.listdir(base_dir):
-                        if keyword in filename:
-                            matches.append(filename)
-                    if matches[0] != birds_file:
-                        input(f"Warning: birds file, {matches[0]}, named incorrectly, please fix and then press Enter to continue.")
-                    myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
-                except FileNotFoundError:
-                    input(f"Error: {birds_file} not found or something otherwise went wrong. Please create or modify it and then press Enter to continue.")
-                    myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
+            myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
 
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
             myexecute(f'python {my_DDplan} -c {args.dm_coherent} -z -w -W {dedisp_file} -R {raw_data_file}')
