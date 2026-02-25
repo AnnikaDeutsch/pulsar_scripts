@@ -140,7 +140,12 @@ def main():
 
             # Check for any candidates that appear in all 4 top 100 lists
             myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 4 {print $2}' > cands.txt", run=not args.dry_run)
-            out = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
+            if args.dry_run:
+                print("\nRunning: 'wc -l < cands.txt'")
+                print("[dry-run] Command not executed.\n")
+                out = "0\n"  # pretend zero lines
+            else:
+                out = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
             len = int(out.strip())
             if len <= 100:
                 myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 3 {print $2}' >> cands.txt", run=not args.dry_run)
