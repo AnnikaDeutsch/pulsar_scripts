@@ -53,15 +53,20 @@ log_file = open(log_path, "w")
 sys.stdout = Tee(sys.__stdout__, log_file)
 sys.stderr = Tee(sys.__stderr__, log_file)
 
-def myexecute(cmd):
+def myexecute(cmd, run=True):
     print(f"\nRunning: '{cmd}'\n")
+    if not run:
+        return 0  # pretend success
     process = subprocess.Popen(
             cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
     )
     for line in process.stdout:
         print(line, end='') # make sure everything printed to the terminal goes thru Tee and gets saved in log file
         sys.stdout.flush()
-    process.wait()
+    rc = process.wait()
+    if rc != 0:
+        raise RuntimeError(f"Command failed with exit code {rc}: {cmd}")
+    return rc
 
 def main():
     parser = argparse.ArgumentParser(description="Search PSRFITS data with and without 0-DM dedispersion, using riptide.")
@@ -69,6 +74,7 @@ def main():
     parser.add_argument("--rfifind_time", "-t", type=float, default=0.1, help="Time interval (in seconds) for rfifind. Default is 0.1s.")
     parser.add_argument("--birdsfile", "-b", required=True, type=str, help="Path to the birds file to use for both searches. If not provided, the script will prompt you to create separate birds files for each search.")
     parser.add_argument("--dm_coherent", "-c", type=float, default=33.7, help="DM of coherent dedispersion.")
+    parser.add_argument("--dry_run", action="store_true", help="Print commands without executing them.")
     args = parser.parse_args()
 
 
@@ -86,7 +92,7 @@ def main():
     my_DDplan = os.path.join(base_dir, "my_DDplan.py")
 
     # Run rfifind for both searches (same for both)
-    myexecute(f'rfifind -noscales -nooffsets -time {time_int} -o {rfi_out} {raw_data_file}')
+    myexecute(f'rfifind -noscales -nooffsets -time {time_int} -o {rfi_out} {raw_data_file}', run=not args.dry_run)
 
     # Define params -- 0-DM dependent
     for search_name, params in searches.items():
@@ -99,50 +105,49 @@ def main():
         if zeroDM:
             print("Including 0-DM dedispersion step.")
             # ----- Deal with RFI and dedisperse -------
-            myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -zerodm -nobary -o topo_DM0 -dm 0.0 {raw_data_file}')
-            myexecute('realfft topo_DM0.dat')
-            myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
+            myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -zerodm -nobary -o topo_DM0 -dm 0.0 {raw_data_file}', run=not args.dry_run)
+            myexecute('realfft topo_DM0.dat', run=not args.dry_run)
+            myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft', run=not args.dry_run)
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
-            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -w -W {dedisp_file} -R {raw_data_file}')
-            input('Redundancy input. Press Enter to Skip')
-            myexecute(f'python {dedisp_file}') # dedisperse the raw data file
-            myexecute(f'mv run_DM*.* {dedisp_dir}') # move the dedispersed time series and associated info files to their directory
+            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -w -W {dedisp_file} -R {raw_data_file}', run=not args.dry_run)
+            myexecute(f'python {dedisp_file}', run=not args.dry_run) # dedisperse the raw data file
+            myexecute(f'mv run_DM*.* {dedisp_dir}', run=not args.dry_run) # move the dedispersed time series and associated info files to their directory
             chdir(dedisp_dir) # change to the dedispersed directory
-            myexecute('realfft run_DM*.dat')
-            myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
+            myexecute('realfft run_DM*.dat', run=not args.dry_run)
+            myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft', run=not args.dry_run)
 
-            # Remove red noise 
-            myexecute('ls run_DM*.fft | xargs -n 1 rednoise')
+            # Remove red noise
+            myexecute('ls run_DM*.fft | xargs -n 1 rednoise', run=not args.dry_run)
             makedirs('cleaned_ts', exist_ok=True) # make a new directory to store the cleaned files in
-            myexecute('mv run_DM*_red.inf cleaned_ts')
-            myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft')
+            myexecute('mv run_DM*_red.inf cleaned_ts', run=not args.dry_run)
+            myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft', run=not args.dry_run)
 
             # Run riptide
             makedirs('candidates_NGC6752_828', exist_ok=True) # make a new directory to store the candidates in
-            myexecute(f'rffa -c {riptide_config_skip_dered} -o candidates_NGC6752_828 -f log_NGC6752_828 cleaned_ts/*.inf')
+            myexecute(f'rffa -c {riptide_config_skip_dered} -o candidates_NGC6752_828 -f log_NGC6752_828 cleaned_ts/*.inf', run=not args.dry_run)
 
             # Sort candidates by our 4 metrics
             chdir('candidates_NGC6752_828')
-            myexecute('ls candidate_????.json | xargs -n 1 -I {} python '+max_bin_dev_script+' --file {}') # add each of the metrics as a param to each candidate json
+            myexecute('ls candidate_????.json | xargs -n 1 -I {} python '+max_bin_dev_script+' --file {}', run=not args.dry_run) # add each of the metrics as a param to each candidate json
             makedirs('backup_jsons', exist_ok=True)
-            myexecute('mv candidate_????.json.bak backup_jsons')
+            myexecute('mv candidate_????.json.bak backup_jsons', run=not args.dry_run)
 
             # Print the top 100 candidates by each metric to a text file
-            myexecute('grep phase_stdev *.json | sort -k3,3n | head -100 > top_phasestdev.txt')
-            myexecute('grep chi2 *.json | sort -k3,3n | tail -100 > top_chi2.txt')
-            myexecute('grep summed *.json | sort -k3,3n | tail -100 > top_summed.txt')
-            myexecute('grep maxmed *.json | sort -k3,3n | tail -100 > top_maxmed.txt')
+            myexecute('grep phase_stdev *.json | sort -k3,3n | head -100 > top_phasestdev.txt', run=not args.dry_run)
+            myexecute('grep chi2 *.json | sort -k3,3n | tail -100 > top_chi2.txt', run=not args.dry_run)
+            myexecute('grep summed *.json | sort -k3,3n | tail -100 > top_summed.txt', run=not args.dry_run)
+            myexecute('grep maxmed *.json | sort -k3,3n | tail -100 > top_maxmed.txt', run=not args.dry_run)
 
             # Check for any candidates that appear in all 4 top 100 lists
-            myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 4 {print $2}' > cands.txt")
+            myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 4 {print $2}' > cands.txt", run=not args.dry_run)
             out = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
             len = int(out.strip())
             if len <= 100:
-                myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 3 {print $2}' >> cands.txt")
+                myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 3 {print $2}' >> cands.txt", run=not args.dry_run)
                 out_new = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
                 len_new = int(out_new.strip())
                 if len_new <= 100:
-                    myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 2 {print $2}' >> cands.txt")
+                    myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 2 {print $2}' >> cands.txt", run=not args.dry_run)
             out_final = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
             len_final = int(out_final.strip())
             print(f"The final candidates list has {len_final} candidates.")
@@ -151,52 +156,52 @@ def main():
             # Make sure back in the correct directory
             chdir(output_dir)
             # Deal with RFI and dedisperse
-            myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -nobary -o topo_DM0 -dm 0.0 {raw_data_file}')
-            myexecute('realfft topo_DM0.dat')
+            myexecute(f'prepdata -mask {rfi_out}_rfifind.mask -nobary -o topo_DM0 -dm 0.0 {raw_data_file}', run=not args.dry_run)
+            myexecute('realfft topo_DM0.dat', run=not args.dry_run)
 
-            myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft')
+            myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft', run=not args.dry_run)
 
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
-            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -z -w -W {dedisp_file} -R {raw_data_file}')
+            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -z -w -W {dedisp_file} -R {raw_data_file}', run=not args.dry_run)
             input('Redundancy input. Press Enter to Skip')
-            myexecute(f'python {dedisp_file}') # dedisperse the raw data file
-            myexecute(f'mv run_DM*.* {dedisp_dir}') # move the dedispersed time series and associated info files to their directory
+            myexecute(f'python {dedisp_file}', run=not args.dry_run) # dedisperse the raw data file
+            myexecute(f'mv run_DM*.* {dedisp_dir}', run=not args.dry_run) # move the dedispersed time series and associated info files to their directory
             chdir(dedisp_dir) # change to the dedispersed directory
-            myexecute('realfft run_DM*.dat')
-            myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft')
+            myexecute('realfft run_DM*.dat', run=not args.dry_run)
+            myexecute(f'simple_zapbirds.py {birds_file} run_DM*.fft', run=not args.dry_run)
 
             # Remove red noise 
-            myexecute('ls run_DM*.fft | xargs -n 1 rednoise')
+            myexecute('ls run_DM*.fft | xargs -n 1 rednoise', run=not args.dry_run)
             makedirs('cleaned_ts', exist_ok=True) # make a new directory to store the cleaned files in
-            myexecute('mv run_DM*_red.inf cleaned_ts')
-            myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft')
+            myexecute('mv run_DM*_red.inf cleaned_ts', run=not args.dry_run)
+            myexecute('realfft -inv -outdir cleaned_ts run_DM*_red.fft', run=not args.dry_run)
 
             # Run riptide
             makedirs('candidates_NGC6752_828', exist_ok=True) # make a new directory to store the candidates in
-            myexecute(f'rffa -c {riptide_config_skip_dered} -o candidates_NGC6752_828 -f log_NGC6752_828 cleaned_ts/*.inf')
+            myexecute(f'rffa -c {riptide_config_skip_dered} -o candidates_NGC6752_828 -f log_NGC6752_828 cleaned_ts/*.inf', run=not args.dry_run)
 
             # Sort candidates by our 4 metrics
             chdir('candidates_NGC6752_828')
-            myexecute('ls candidate_????.json | xargs -n 1 -I {} python '+max_bin_dev_script+' --file {}') # add each of the metrics as a param to each candidate json
+            myexecute('ls candidate_????.json | xargs -n 1 -I {} python '+max_bin_dev_script+' --file {}', run=not args.dry_run) # add each of the metrics as a param to each candidate json
             makedirs('backup_jsons', exist_ok=True)
-            myexecute('mv candidate_????.json.bak backup_jsons')
+            myexecute('mv candidate_????.json.bak backup_jsons', run=not args.dry_run)
 
             # Print the top 100 candidates by each metric to a text file
-            myexecute('grep phase_stdev *.json | sort -k3,3n | head -100 > top_phasestdev.txt')
-            myexecute('grep chi2 *.json | sort -k3,3n | tail -100 > top_chi2.txt')
-            myexecute('grep summed *.json | sort -k3,3n | tail -100 > top_summed.txt')
-            myexecute('grep maxmed *.json | sort -k3,3n | tail -100 > top_maxmed.txt')
+            myexecute('grep phase_stdev *.json | sort -k3,3n | head -100 > top_phasestdev.txt', run=not args.dry_run)
+            myexecute('grep chi2 *.json | sort -k3,3n | tail -100 > top_chi2.txt', run=not args.dry_run)
+            myexecute('grep summed *.json | sort -k3,3n | tail -100 > top_summed.txt', run=not args.dry_run)
+            myexecute('grep maxmed *.json | sort -k3,3n | tail -100 > top_maxmed.txt', run=not args.dry_run)
 
             # Check for any candidates that appear in all 4 top 100 lists
-            myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 4 {print $2}' > cands.txt")
+            myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 4 {print $2}' > cands.txt", run=not args.dry_run)
             out = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
             len = int(out.strip())
             if len <= 100:
-                myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 3 {print $2}' >> cands.txt")
+                myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 3 {print $2}' >> cands.txt", run=not args.dry_run)
                 out_new = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
                 len_new = int(out_new.strip())
                 if len_new <= 100:
-                    myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 2 {print $2}' >> cands.txt")
+                    myexecute("cat top_*.txt | awk '{print $1}' | sort | uniq -c | awk '$1 == 2 {print $2}' >> cands.txt", run=not args.dry_run)
             out_final = subprocess.check_output("wc -l < cands.txt", shell=True, text=True)
             len_final = int(out_final.strip())
             print(f"The final candidates list has {len_final} candidates.")
