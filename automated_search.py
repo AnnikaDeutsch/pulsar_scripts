@@ -66,9 +66,9 @@ def myexecute(cmd):
 def main():
     parser = argparse.ArgumentParser(description="Search PSRFITS data with and without 0-DM dedispersion, using riptide.")
     parser.add_argument("raw_data", help="Path to the raw PSRFITS data file.")
-    parser.add_argument("--rfifind_time", "-rt", type=float, default=0.1, help="Time interval (in seconds) for rfifind. Default is 0.1s.")
-    parser.add_argument("--birdsfile", "-bf", required=True, type=str, help="Path to the birds file to use for both searches. If not provided, the script will prompt you to create separate birds files for each search.")
-    parser.add_argument("--dm_coherent", "-dmc", float, default=33.7, help="DM of coherent dedispersion.")
+    parser.add_argument("--rfifind_time", "-t", type=float, default=0.1, help="Time interval (in seconds) for rfifind. Default is 0.1s.")
+    parser.add_argument("--birdsfile", "-b", required=True, type=str, help="Path to the birds file to use for both searches. If not provided, the script will prompt you to create separate birds files for each search.")
+    parser.add_argument("--dm_coherent", "-c", type=float, default=33.7, help="DM of coherent dedispersion.")
     args = parser.parse_args()
 
 
