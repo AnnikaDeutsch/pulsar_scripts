@@ -75,13 +75,14 @@ def main():
     parser.add_argument("--birdsfile", "-b", required=True, type=str, help="Path to the birds file to use for both searches. If not provided, the script will prompt you to create separate birds files for each search.")
     parser.add_argument("--dm_coherent", "-c", type=float, default=33.7, help="DM of coherent dedispersion.")
     parser.add_argument("--dry_run", action="store_true", help="Print commands without executing them.")
+    parser.add_argument("--exclude_skip_0dm", action="store_true", help="Exclude the skip_0DM search arm and only run the with_0DM arm. Set this if dm_curve.py shows negligible power at DM=0.")
     args = parser.parse_args()
 
 
     # Define dictionary of searches (with and without 0-DMing)
     searches = {
-        "with_0DM": {"include": True, "dedisp_file": "dedisp_with0DM.py", "dedisp_dir": 'dedispersed_ts_with0DM/'},
-        "skip_0DM": {"include": False, "dedisp_file": "dedisp_skip0DM.py", "dedisp_dir": 'dedispersed_ts_skip0DM/'},
+        "with_0DM": {"include": True, "enabled": True, "dedisp_file": "dedisp_with0DM.py", "dedisp_dir": 'dedispersed_ts_with0DM/'},
+        "skip_0DM": {"include": False, "enabled": not args.exclude_skip_0dm, "dedisp_file": "dedisp_skip0DM.py", "dedisp_dir": 'dedispersed_ts_skip0DM/'},
     }
     # Define params -- not 0-DM dependent
     raw_data_file = os.path.join(base_dir, args.raw_data)
@@ -96,6 +97,9 @@ def main():
 
     # Define params -- 0-DM dependent
     for search_name, params in searches.items():
+        if not params["enabled"]:
+            print(f"\nSkipping search: {search_name} (excluded via --exclude_skip_0dm)\n")
+            continue
         zeroDM = params["include"]
         dedisp_file = params["dedisp_file"]
         dedisp_dir = params["dedisp_dir"]
@@ -109,7 +113,7 @@ def main():
             myexecute('realfft topo_DM0.dat', run=not args.dry_run)
             myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft', run=not args.dry_run)
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
-            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -w -W {dedisp_file} -R {raw_data_file}', run=not args.dry_run)
+            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -z -w -W {dedisp_file} -R {raw_data_file}', run=not args.dry_run)
             myexecute(f'python {dedisp_file}', run=not args.dry_run) # dedisperse the raw data file
             myexecute(f'mv run_DM*.* {dedisp_dir}', run=not args.dry_run) # move the dedispersed time series and associated info files to their directory
             chdir(dedisp_dir) # change to the dedispersed directory
@@ -177,8 +181,7 @@ def main():
             myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft', run=not args.dry_run)
 
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
-            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -z -w -W {dedisp_file} -R {raw_data_file}', run=not args.dry_run)
-            input('Redundancy input. Press Enter to Skip')
+            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -w -W {dedisp_file} -R {raw_data_file}', run=not args.dry_run)
             myexecute(f'python {dedisp_file}', run=not args.dry_run) # dedisperse the raw data file
             myexecute(f'mv run_DM*.* {dedisp_dir}', run=not args.dry_run) # move the dedispersed time series and associated info files to their directory
             chdir(dedisp_dir) # change to the dedispersed directory
@@ -243,10 +246,15 @@ def main():
 
 # Execute the search! (and ensure it only executes when called, not imported)
 if __name__ == "__main__":
-    main()
-
-end_time = time.time()
-print(f"Script ended at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-print(f"Total runtime: {end_time - start_time:.2f} seconds")
-
-log_file.close()
+    try:
+        main()
+        end_time = time.time()
+        print(f"Script ended at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print(f"Total runtime: {end_time - start_time:.2f} seconds")
+    finally:
+        # Restore the original streams before closing log_file: sys.stdout/stderr
+        # are still the Tee objects wrapping it, and leaving them pointed at a
+        # closed file makes Python's shutdown-time stream flush fail (exit 120).
+        sys.stdout = sys.__stdout__
+        sys.stderr = sys.__stderr__
+        log_file.close()

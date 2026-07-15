@@ -58,12 +58,12 @@ dmselect:
   dmsinb_max: 
 
 dereddening:
-  # Width of the running median window in seconds used by the median subtraction
-  # routine before searching the input time series
-  rmed_width: 5.0
+  # Left blank: skip riptide's own dereddening entirely (this is the
+  # "skip detrend" config).
+  rmed_width:
 
   # 'minpts' parameter passed to the ffa_search() function
-  rmed_minpts: 101
+  rmed_minpts:
 
 
 #
@@ -100,9 +100,6 @@ ranges:
       # 1, 2, 3, 4, 6, 9, 13, 19, ...
       wtsp: 1.5
 
-      # Boolean for whether to perform dereddening or not
-      deredden: False
-    
     # Keyword arguments passed to the find_peaks() function. See that function's
     # docstring for more information. For any keyword that does not appear in this 
     # section, the default value specified in find_peaks() definition will be used.

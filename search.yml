@@ -27,10 +27,12 @@ dmselect:
   dmsinb_max: 
 
 dereddening:
-  rmed_width: 5.0
+  # Left blank: skip riptide's own dereddening entirely, since PRESTO's
+  # rednoise tool already removed red noise upstream of this search.
+  rmed_width:
 
   # 'minpts' parameter passed to the ffa_search() function
-  rmed_minpts: 101
+  rmed_minpts:
 
 
 #
@@ -55,12 +57,10 @@ ranges:
       fpmin: 8
       # Multiplicative factor between consecutive boxcar width trials
       wtsp: 1.5
-      # Boolean for whether to perform dereddening or not
-      deredden: False
 
     find_peaks:
       smin: 6.0
-    
+
     candidates:
       bins: 268
       subints: 32
@@ -73,7 +73,6 @@ ranges:
       bins_max: 512
       fpmin: 8
       wtsp: 1.5
-      deredden: False
 
     find_peaks:
       smin: 6.0
@@ -90,7 +89,6 @@ ranges:
       bins_max: 1024
       fpmin: 8
       wtsp: 1.5
-      deredden: False
 
     find_peaks:
       smin: 6.0
