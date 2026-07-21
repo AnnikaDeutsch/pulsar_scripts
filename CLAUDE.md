@@ -29,7 +29,7 @@ We are almost ready to begin the search. Before any given search begins, make su
         Correct raw data file
         Correct birds file
         search.yml with appropriate DM, search space parameters (i.e. period and phase bins min and max), and the top-level dereddening.rmed_width / rmed_minpts left blank so riptide's own dereddening is skipped entirely (PRESTO's rednoise already handles it upstream). This requires the local riptide install to allow blank/null rmed_width -- see the dereddening section of config_validation.py.
-        The most updated versions of the scripts: max_bin_dev.py, automated_search.py
+        The most updated versions of the scripts: max_bin_dev.py, automated_search.py my_DDplan.py
     Choose the appropriate time for the rfifind command when zapping (usually 2 is acceptable)
 
 There are a few things which are hard coded into automated_search.py. So for each new search, and new instance of automated_searc.py must be created, and those lines must be updated. The lines are:
