@@ -595,6 +595,7 @@ dedisp_template1 = """
 from builtins import zip
 from builtins import range
 import os
+import numpy as np
 
 def myexecute(cmd):
     print("'%s'"%cmd)
