@@ -1,6 +1,6 @@
 # Current and Future Work
 
-Last updated: 2026-07-15
+Last updated: 2026-07-22
 
 ## Current state
 
@@ -116,6 +116,55 @@ format-conversion work required.
   threshold, wall-clock time, false-positive rate, or some combination -- should be
   pinned down before running the study so it isn't decided post-hoc from whichever
   method happens to look better.
+
+## Future work: reuse `rfifind` output across runs on the same raw data
+
+### Goal
+
+`rfifind` (line 96 of `automated_search.py`) runs unconditionally at the start of
+every invocation, even when a prior `run_<timestamp>/` directory already zapped the
+exact same raw data file with the exact same settings. `rfifind` is slow, so a
+matching prior run's mask/stats/etc. should be copied over instead of re-run.
+
+### Approach
+
+1. **Fingerprint each real `rfifind` run.** Immediately after a (non-cached)
+   `rfifind` call succeeds, write `rfifind_meta.json` into that run's `output_dir`
+   recording: absolute path of `raw_data_file`, its size + mtime (cheap proxy for
+   "file hasn't changed" -- hashing a multi-GB PSRFITS file every run would be too
+   slow), `rfifind_time`, `rfi_out`, and the `-noscales -nooffsets` flags (included
+   in case those become configurable later, so a settings change doesn't silently
+   reuse a stale mask).
+2. **Look for a reusable prior run before calling `rfifind`.** Glob sibling
+   `run_*` dirs in `base_dir` (excluding the one just created for this invocation),
+   newest-first. For each, load `rfifind_meta.json` if present and compare all
+   fingerprint fields above. On the first full match, also verify the actual output
+   files exist (glob `{rfi_out}_rfifind.*` in that dir) -- guards against matching a
+   run that was interrupted mid-`rfifind` and never finished.
+3. **On match: copy, don't symlink.** Copy the matched `{rfi_out}_rfifind.*` files
+   into the new `output_dir` via `shutil.copy2` and skip the
+   `myexecute('rfifind ...')` call entirely. Copying (not symlinking) keeps each run
+   directory self-contained even if an old run dir is later deleted -- rfifind
+   outputs are small (mask/stats/inf/ps), so the disk cost next to the time saved is
+   negligible.
+4. **On no match: run `rfifind` as today, then write the metadata file** so this
+   run becomes a valid cache source for future runs.
+5. **New CLI flag `--force_rfifind`.** Skips the lookup step entirely and always
+   falls through to the "no match" path (step 4) -- reruns `rfifind` fresh and
+   writes new `rfifind_meta.json`, so a forced run naturally becomes the new cache
+   candidate for anything after it. For when a prior mask is suspected bad, or the
+   user deliberately wants to try a different `rfifind_time`.
+6. **Respect `--dry_run`.** Don't actually copy files or write metadata in dry-run
+   mode -- just print what would happen ("would reuse rfifind output from run_X" vs.
+   "would run rfifind"), so the existing dry-run command-diff test (see CLAUDE.md
+   Testing conventions, test 5) stays deterministic.
+
+### Notes / decisions already made
+
+- `rfifind_meta.json` lives directly in `output_dir`, alongside `log.txt`.
+- Match key includes `-noscales -nooffsets` even though they're hardcoded constants
+  today, precisely so a future change to those flags doesn't get missed by the
+  cache check.
 
 ## Future work: post-ranking candidate folding (timeseries fold -> manual review -> raw-data fold)
 
