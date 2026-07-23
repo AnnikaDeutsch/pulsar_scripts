@@ -20,6 +20,8 @@ from datetime import datetime
 import sys
 import os
 import subprocess
+import shutil
+import json
 from pathlib import Path
 import argparse
 
@@ -68,6 +70,59 @@ def myexecute(cmd, run=True):
         raise RuntimeError(f"Command failed with exit code {rc}: {cmd}")
     return rc
 
+RFIFIND_FLAGS = "-noscales -nooffsets"
+RFIFIND_META_FILENAME = "rfifind_meta.json"
+
+
+def build_rfifind_fingerprint(raw_data_file, rfifind_time, rfi_out):
+    """Fingerprint identifying a rfifind run: same raw data (path + size + mtime)
+    and same settings should produce the same mask, so it's safe to reuse."""
+    stat = os.stat(raw_data_file)
+    return {
+        "raw_data_file": os.path.realpath(raw_data_file),
+        "size": stat.st_size,
+        "mtime": stat.st_mtime,
+        "rfifind_time": rfifind_time,
+        "rfi_out": rfi_out,
+        "rfifind_flags": RFIFIND_FLAGS,
+    }
+
+
+def find_cached_rfifind(base_dir, output_dir, fingerprint):
+    """Look for a prior run_* directory (other than the current one) whose
+    rfifind_meta.json matches this fingerprint and whose rfifind output files
+    are actually present. Returns the matching directory, or None."""
+    candidate_dirs = sorted(
+        (d for d in glob(os.path.join(base_dir, "run_*"))
+         if os.path.isdir(d) and os.path.abspath(d) != os.path.abspath(output_dir)),
+        reverse=True,  # timestamped dir names sort newest-first
+    )
+    for d in candidate_dirs:
+        meta_path = os.path.join(d, RFIFIND_META_FILENAME)
+        if not os.path.isfile(meta_path):
+            continue
+        try:
+            with open(meta_path) as f:
+                meta = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            continue
+        if meta != fingerprint:
+            continue
+        if glob(os.path.join(d, f'{fingerprint["rfi_out"]}_rfifind.*')):
+            return d
+    return None
+
+
+def reuse_rfifind_output(cached_dir, output_dir, rfi_out):
+    for f in glob(os.path.join(cached_dir, f'{rfi_out}_rfifind.*')):
+        shutil.copy2(f, output_dir)
+
+
+def write_rfifind_meta(output_dir, fingerprint):
+    with open(os.path.join(output_dir, RFIFIND_META_FILENAME), "w") as f:
+        json.dump(fingerprint, f, indent=2)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Search PSRFITS data with and without 0-DM dedispersion, using riptide.")
     parser.add_argument("raw_data", help="Path to the raw PSRFITS data file.")
@@ -76,6 +131,7 @@ def main():
     parser.add_argument("--dm_coherent", "-c", type=float, default=33.7, help="DM of coherent dedispersion.")
     parser.add_argument("--dry_run", action="store_true", help="Print commands without executing them.")
     parser.add_argument("--exclude_skip_0dm", action="store_true", help="Exclude the skip_0DM search arm and only run the with_0DM arm. Set this if dm_curve.py shows negligible power at DM=0.")
+    parser.add_argument("--force_rfifind", action="store_true", help="Always rerun rfifind, even if a prior run on the same raw data with the same settings could be reused.")
     args = parser.parse_args()
 
 
@@ -92,8 +148,21 @@ def main():
     max_bin_dev_script = os.path.join(base_dir, "max_bin_dev.py") 
     my_DDplan = os.path.join(base_dir, "my_DDplan.py")
 
-    # Run rfifind for both searches (same for both)
-    myexecute(f'rfifind -noscales -nooffsets -time {time_int} -o {rfi_out} {raw_data_file}', run=not args.dry_run)
+    # Run rfifind for both searches (same for both), reusing a prior run's output
+    # when one exists for the same raw data + settings (see CurrentAndFutureWork.md)
+    rfifind_fingerprint = build_rfifind_fingerprint(raw_data_file, time_int, rfi_out)
+    cached_rfifind_dir = None if args.force_rfifind else find_cached_rfifind(base_dir, output_dir, rfifind_fingerprint)
+
+    if cached_rfifind_dir:
+        if args.dry_run:
+            print(f"\nWould reuse rfifind output from: {cached_rfifind_dir} (skipping rfifind)\n")
+        else:
+            print(f"\nReusing rfifind output from: {cached_rfifind_dir} (skipping rfifind)\n")
+            reuse_rfifind_output(cached_rfifind_dir, output_dir, rfi_out)
+    else:
+        myexecute(f'rfifind {RFIFIND_FLAGS} -time {time_int} -o {rfi_out} {raw_data_file}', run=not args.dry_run)
+        if not args.dry_run:
+            write_rfifind_meta(output_dir, rfifind_fingerprint)
 
     # Define params -- 0-DM dependent
     for search_name, params in searches.items():
@@ -113,7 +182,7 @@ def main():
             myexecute('realfft topo_DM0.dat', run=not args.dry_run)
             myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft', run=not args.dry_run)
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
-            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -z -w -W {dedisp_file} -R {raw_data_file}', run=not args.dry_run)
+            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -z -w -W {dedisp_file} -R {raw_data_file} -o ddplan_with0DM', run=not args.dry_run)
             myexecute(f'python {dedisp_file}', run=not args.dry_run) # dedisperse the raw data file
             myexecute(f'mv run_DM*.* {dedisp_dir}', run=not args.dry_run) # move the dedispersed time series and associated info files to their directory
             chdir(dedisp_dir) # change to the dedispersed directory
@@ -181,7 +250,7 @@ def main():
             myexecute(f'simple_zapbirds.py {birds_file} topo_DM0.fft', run=not args.dry_run)
 
             makedirs(dedisp_dir, exist_ok=True) # make a new directory to store the dedispersed files in
-            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -w -W {dedisp_file} -R {raw_data_file}', run=not args.dry_run)
+            myexecute(f'python {my_DDplan} -c {args.dm_coherent} -w -W {dedisp_file} -R {raw_data_file} -o ddplan_skip0DM', run=not args.dry_run)
             myexecute(f'python {dedisp_file}', run=not args.dry_run) # dedisperse the raw data file
             myexecute(f'mv run_DM*.* {dedisp_dir}', run=not args.dry_run) # move the dedispersed time series and associated info files to their directory
             chdir(dedisp_dir) # change to the dedispersed directory
