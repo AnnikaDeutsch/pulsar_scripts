@@ -59,8 +59,22 @@ def detect_glitches(t, pulse, sigma_thresh=5.0, plot=False):
     mean = np.mean(derivative)
     std = np.std(derivative)
 
-    # 4) identify where the derivative of envelope deviates from rest of derivatives
-    glitch_mask = np.abs(derivative - mean) > sigma_thresh * std
+    # 4a) derivative test: catches abrupt single-sample jumps (a glitch's onset/offset)
+    deriv_mask = np.abs(derivative - mean) > sigma_thresh * std
+
+    # 4b) robust global-outlier test: catches sustained baseline-offset glitches (plateaus).
+    # A local median-filtered envelope adapts to a plateau within ~kernel_size/2 samples, so
+    # its interior looks normal by local standards -- only a baseline computed independently
+    # of position (global median/MAD, robust as long as glitches are a minority of the data)
+    # stays anchored and flags the whole glitch, not just its edges. Uses the signed pulse
+    # (not abs(pulse), which is half-normal and breaks the MAD->sigma conversion below).
+    med = np.median(pulse)
+    mad = np.median(np.abs(pulse - med))
+    robust_std = 1.4826 * mad if mad > 0 else std_resid  # 1.4826 * MAD ~= std, for normally-distributed data
+    plateau_mask = np.abs(pulse - med) > sigma_thresh * robust_std
+
+    # 4) identify where either test flags a glitch
+    glitch_mask = deriv_mask | plateau_mask
     all_glitch_idxs = np.where(glitch_mask)[0]
     all_glitch_times = t[all_glitch_idxs]
 

@@ -49,3 +49,44 @@ def test_deredden_does_not_mutate_input_when_not_inplace(clean_timeseries):
     original = ts.copy()
     my_deredden(t, ts, width=0.5, inplace=False)
     np.testing.assert_array_equal(ts, original)
+
+
+@pytest.fixture
+def plateau_glitch_timeseries():
+    """White noise with one sustained (not instantaneous) baseline-offset glitch: a
+    flat plateau, well above the noise floor, held for many samples -- the shape
+    fake_pulsar.py's add_glitches() injects. Its interior has normal local derivative
+    and locally-adaptive-envelope statistics, so only a detector using a baseline
+    that stays anchored outside the glitch (not one that adapts to it) can flag the
+    whole window instead of just its two edges.
+    """
+    rng = np.random.default_rng(42)
+    dt = 0.001
+    n_points = 5000
+    t = np.arange(n_points, dtype=np.float64) * dt
+    ts = rng.normal(0, 1.0, size=n_points)
+    start, end = 2000, 2500
+    glitch_amplitude = 8.0
+    ts[start:end] += glitch_amplitude
+    return t, ts, start, end
+
+
+def test_detect_glitches_flags_whole_plateau_not_just_edges(plateau_glitch_timeseries):
+    t, ts, start, end = plateau_glitch_timeseries
+    glitch_windows, no_glitches = detect_glitches(t, ts, sigma_thresh=5.0)
+    assert no_glitches is False
+
+    # some detected window must span (approximately) the full injected plateau,
+    # not just its onset/offset samples
+    spans = [(w[0], w[1]) for w in glitch_windows]
+    assert any(w_start <= start + 10 and w_end >= end - 10 for w_start, w_end in spans)
+
+
+def test_interpolate_removes_plateau_glitch(plateau_glitch_timeseries):
+    t, ts, start, end = plateau_glitch_timeseries
+    glitch_windows, no_glitches = detect_glitches(t, ts, sigma_thresh=5.0)
+    cleaned = interpolate_cleaned_pulse(ts, t, glitch_windows, no_glitches)
+
+    # cleaning should bring the plateau region back near the noise floor, not
+    # leave it sitting near the injected +8 offset
+    assert np.median(cleaned[start:end]) < 2.0
