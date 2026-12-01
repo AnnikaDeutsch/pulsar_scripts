@@ -1,6 +1,51 @@
 # Current and Future Work
 
-Last updated: 2026-07-22
+Last updated: 2026-12-01
+
+## To-do (priority order)
+
+### High priority
+
+1. **Determine GCs with low single-binary encounter rate (γ).**
+   - Starting point: `harris_gamma_table.py` writes γ and the total encounter rate Γ (VF14 Eqs. 2
+     and 1, both normalized to M4) for all 157 Harris (2010) clusters to
+     `data/cluster_gamma/harris_gamma.{csv,txt}`. It also gives known-pulsar counts and a `!`
+     flag for internally inconsistent Harris structure (e.g. Terzan 10).
+   - The emptiest, lowest-γ clusters (Pal 14, Pal 5, ...) are poor targets: too sparse and
+     distant to have made many pulsars. The useful set is low γ *and* reasonably high Γ.
+     Candidates from a first pass (γ < 3, ranked by Γ, no known pulsars, GBT-visible): Pal 2,
+     M19 (NGC 6273), NGC 6356, M9 (NGC 6333), NGC 6638, NGC 6553.
+   - Still to decide: the γ threshold for "low" (VF14 use γ < 3), a Γ floor, the declination
+     cut, and whether to replace the simple core-only Γ with published profile-integrated values
+     (e.g. Bahramian et al. 2013).
+2. **Table of all archival GCs to be searched.**
+   - Likely starting list: the 13 clusters in `CLUSTERS` in `gamma_period_figure.py` (Ter 1,
+     NGC 6522, Ter 9, Ter 6, NGC 6440, Ter 5, Liller 1, NGC 7099, NGC 6712, NGC 6544, NGC 6624,
+     NGC 6441, NGC 6752). Confirm this is the complete archival set.
+   - Candidate columns:
+     - per-observation search parameters (cluster DM, central frequency, nchan, bandwidth,
+       sample time, observation length, raw data file);
+     - γ, Γ and known-pulsar count (pull from `data/cluster_gamma/harris_gamma.csv` rather
+       than retyping);
+     - search status.
+3. **Separate table of the new clusters to be searched under program 27A-426.**
+   - Needs the 27A-426 cluster list from the proposal; it isn't in the repo yet.
+   - Use the same columns and format as the archival table so the two can be combined or
+     compared directly.
+
+### Later
+
+- **Add frequency dependence to the fake-pulsar simulations.** Still at the thinking stage.
+  - `fake_pulsar.py` currently writes a single dedispersed time series (`.dat`/`.inf`) with no
+    observing-frequency axis. Any frequency dependence means either simulating multi-channel
+    (filterbank) data, or applying per-frequency effects analytically to the single series.
+  - Effects to consider: pulsar spectral index (flux ∝ ν^α), scattering broadening (∝ ν^−4.4,
+    important at high DM), dispersion smearing within a channel, scintillation, and
+    frequency-dependent profile width/evolution.
+  - Would also let the DM-curve sensitivity (`dm_curve.py`) be tested end to end, rather than
+    only computed analytically.
+- The three future-work plans below: CoherentSearch.jl integration, `rfifind` reuse, and
+  post-ranking candidate folding.
 
 ## Current state
 

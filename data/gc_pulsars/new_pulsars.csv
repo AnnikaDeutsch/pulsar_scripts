@@ -1,0 +1,5 @@
+# Pulsars discovered in our search. One row per pulsar; cluster must match a name in clusters.csv.
+# period_ms is the barycentric spin period in ms; dm, pb_days (blank if isolated) and notes are optional.
+# Example (delete the leading '#' to use):
+# NGC 6522,J1803-3002G,12.345,192.3,,candidate_0042 from run_20261001
+cluster,psr,period_ms,dm,pb_days,notes

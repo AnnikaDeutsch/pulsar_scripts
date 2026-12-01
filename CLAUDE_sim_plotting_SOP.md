@@ -129,6 +129,9 @@ explicit instruction — don't commit until told to).
    (b) new `plotting/`/`make_paper_figures.py` infra, kept as separate commits.
 4. ~~Consider whether a real Claude Code skill wrapping this workflow is wanted~~ — done
    2026-09-15, see `.claude/skills/sim-plotting/SKILL.md`.
+5. Add frequency dependence to `fake_pulsar.py` (spectral index, scattering, intra-channel
+   smearing, scintillation). Still at the thinking stage; tracked with details in
+   `CurrentAndFutureWork.md` under To-do → Later.
 
 ---
 
@@ -158,3 +161,30 @@ explicit instruction — don't commit until told to).
   actual PNG before calling it done, prefer fixing a real underlying bug over dodging it
   with parameter choices, and append back to this SOP when finished.
 - Nothing committed yet, per instruction.
+
+### 2026-09-30
+
+- Added `gamma_period_figure.py` (standalone, not part of `make_paper_figures.py` since it
+  isn't simulation output; still uses `plotting/style.py` and writes `figures/gamma_vs_period.{pdf,png}`).
+  Spin period of known GC pulsars vs cluster single-binary encounter rate γ (Verbunt & Freire 2014),
+  with our discoveries overplotted as vermillion stars (known pulsars: blue circles).
+- Data in `data/gc_pulsars/`: `clusters.csv` (γ + Harris 2010 inputs), `known_pulsars.csv`
+  (Freire GCpsr page, retrieved 2026-09-30, 113 pulsars), `new_pulsars.csv` (hand-edited, empty for now).
+  `--refresh` re-downloads both sources and rewrites the first two for the `CLUSTERS` dict.
+- VF14 Table 1 only lists clusters with ≥3 pulsars in 2012, so 7 of the 13 requested clusters
+  (Ter 1, Ter 9, Ter 6, Liller 1, NGC 7099, NGC 6712, NGC 6544) aren't in it. γ is instead
+  computed for all clusters from VF14 Eq. 2 (γ ∝ √ρ_c / r_c, scaled to M4) with Harris (2010)
+  r_c, R_sun, log ρ_c — reproduces all 14 Table 1 values exactly to 0.1.
+- Ter 9 and Liller 1 have no known pulsars (no table on Freire's page); they appear only as
+  labelled guide lines.
+
+### 2026-10-01
+
+- `gamma_period_figure.py` now also writes `figures/gamma_vs_period_density.{pdf,png}`: 2D histogram
+  of known pulsars in log γ – log P (default 0.2 dex bins, `--xbin`/`--ybin`), viridis with LogNorm
+  colorbar (most occupied bins hold 1 pulsar, max ~25 in Ter 5), empty bins blank, cluster γ marked
+  by top/bottom ticks + labels, new discoveries overplotted as stars (not counted). Scatter figure
+  unchanged; legend there is framed and reads "Previously known pulsars". Shared axis/label code
+  lives in `label_clusters()`.
+- Caveat: γ takes only 13 discrete values, so x-bins merge clusters with similar γ (NGC 6441,
+  Ter 1, Ter 5, NGC 6440 all fall in one 0.2-dex bin).
